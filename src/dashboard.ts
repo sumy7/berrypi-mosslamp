@@ -276,24 +276,22 @@ function compactClock() {
   return [dayPeriod, time, dateLine()].filter(Boolean).join("  ");
 }
 
-function clock(includeSeconds: boolean) {
-  const { hour, minute, second } = clockParts();
-  const display = includeSeconds ? `${hour}:${minute}:${second}` : `${hour}:${minute}`;
+function clock() {
+  const { hour, minute } = clockParts();
+  const display = `${hour}:${minute}`;
   return [0, 1, 2, 3, 4].map((row) => [...display].map((digit) =>
     digit === ":" ? [" ", "█", " ", "█", " "][row] : clockDigits[Number(digit)][row],
   ).join(" ")).join("\n");
 }
 
 function drawClock(x: number, y: number, width: number) {
-  const minutesWidth = 17;
-  const fullSecondsWidth = 27;
-  if (preferences.showSeconds && width < fullSecondsWidth) {
-    const secondsWidth = 3;
-    const start = x + Math.floor((width - minutesWidth - 1 - secondsWidth) / 2);
-    text(start, y, minutesWidth, () => clock(false), colors.accent, 5);
-    text(start + minutesWidth + 1, y + 2, secondsWidth, () => `:${clockParts().second}`, colors.accent);
-  } else {
-    text(x, y, width, () => clock(preferences.showSeconds), colors.accent, 5, "center");
+  const timeWidth = 17;
+  const secondsWidth = 2;
+  const totalWidth = timeWidth + (preferences.showSeconds ? 1 + secondsWidth : 0);
+  const start = x + Math.floor((width - totalWidth) / 2);
+  text(start, y, timeWidth, clock, colors.accent, 5);
+  if (preferences.showSeconds) {
+    text(start + timeWidth + 1, y + 4, secondsWidth, () => clockParts().second, colors.accent);
   }
   text(x, y + 5, width, clockDetails, colors.muted, 1, "center");
 }
