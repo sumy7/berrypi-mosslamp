@@ -93,7 +93,7 @@ export function createLauncher(renderer: CliRenderer, apps: readonly LauncherApp
 
     if (rows >= 4) {
       const footer = box(canvas, { left: 0, top: rows - 2, width: columns, height: 2 }, palette.forest, back);
-      text(footer, 0, 0, columns, "[B] 返回首页", palette.paper);
+      text(footer, 0, 0, columns, "[B] 返回主页", palette.paper);
     }
     if (columns < 34 || rows < 10) {
       if (rows >= 3) text(canvas, 1, 1, columns - 2, "请放大终端", palette.ink);

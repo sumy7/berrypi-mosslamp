@@ -376,7 +376,7 @@ export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
     paintTabs();
     mountScroll();
     const footerWidth = Math.floor(width / 2);
-    addButton("[B 返回启动器]", 0, height - 2, footerWidth, 2, actions.back);
+    addButton("[B 返回主页]", 0, height - 2, footerWidth, 2, actions.back);
     addButton("[R 刷新]", footerWidth, height - 2, width - footerWidth, 2, actions.refresh);
   }
 

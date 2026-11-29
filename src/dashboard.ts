@@ -67,11 +67,11 @@ const renderer = await createCliRenderer({
 });
 
 const systemDashboard = createSystemDashboard(renderer, {
-  back: () => show("launcher"),
+  back: () => show("home"),
   refresh: () => { void refresh(); },
 });
 const colorTest = createColorTest(renderer, {
-  back: () => show("launcher"),
+  back: () => show("home"),
 });
 const launcher = createLauncher(renderer, [
   { id: "system", title: "System Dashboard", description: "CPU、内存、存储和网络", shortcut: "d", open: () => show("system") },
@@ -447,7 +447,7 @@ function drawTouch(width: number, height: number) {
     }
   }
   if (height >= 4) drawFooter(width, height, [
-    ["[B 返回启动器]", () => show("launcher")],
+    ["[B 返回主页]", () => show("home")],
     ["[R 重测]", resetTouch],
   ]);
 }
@@ -575,8 +575,8 @@ renderer.keyInput.on("keypress", ({ name, ctrl, shift }) => {
   if (view === "launcher" && launcher.handleKey(name)) return;
   if (view === "colors" && colorTest.handleKey(name)) return;
   if (view === "system" && systemDashboard.handleKey(name, shift)) return;
-  if (name === "l") show(view === "launcher" ? "home" : "launcher");
-  else if (view === "touch" && (name === "escape" || name === "b")) show("launcher");
+  if (name === "l" && (view === "home" || view === "launcher")) show(view === "launcher" ? "home" : "launcher");
+  else if (view === "touch" && (name === "escape" || name === "b")) show("home");
   else if (name === "r") {
     if (view === "touch") resetTouch();
     else void refresh();

@@ -17,13 +17,13 @@ const forest = "#153A2A";
 
 function paletteTiles(width: number, height: number): Tile[] {
   const columns = Math.max(5, Math.min(8, Math.floor(width / 6)));
-  const rowCount = Math.min(height - 3, Math.ceil(colors.length / columns));
+  const rowCount = Math.min(height, Math.ceil(colors.length / columns));
   const tiles: Tile[] = [];
   for (let row = 0; row < rowCount; row++) {
     const start = Math.floor(row * colors.length / rowCount);
     const count = Math.floor((row + 1) * colors.length / rowCount) - start;
-    const top = 1 + Math.floor(row * (height - 3) / rowCount);
-    const bottom = 1 + Math.floor((row + 1) * (height - 3) / rowCount);
+    const top = 1 + Math.floor(row * height / rowCount);
+    const bottom = 1 + Math.floor((row + 1) * height / rowCount);
     for (let column = 0; column < count; column++) {
       const left = Math.floor(column * width / count);
       const right = Math.floor((column + 1) * width / count);
@@ -46,6 +46,7 @@ export function createColorTest(renderer: CliRenderer, actions: Actions) {
   let screen: BoxRenderable | null = null;
   let width = 0;
   let height = 0;
+  let footerHeight = 0;
   let tiles: Tile[] = [];
   let selected = 0;
   let keyboardFocus = false;
@@ -115,7 +116,8 @@ export function createColorTest(renderer: CliRenderer, actions: Actions) {
       renderer.requestRender();
       return;
     }
-    text(header, 10, 0, width - 11, keyboardFocus ? colors[selected] : "点色块全屏", paper, "right");
+    const hint = width >= 32 ? "点色块全屏 · 再点返回" : "点色块全屏";
+    text(header, 10, 0, width - 11, keyboardFocus ? colors[selected] : hint, paper, "right");
 
     for (const tile of tiles) {
       const hex = colors[tile.index];
@@ -128,8 +130,8 @@ export function createColorTest(renderer: CliRenderer, actions: Actions) {
       }
     }
 
-    const backButton = box(canvas, { left: 0, top: height - 2, width, height: 2 }, forest, back);
-    text(backButton, 0, 0, width, "[B 返回启动器]");
+    const backButton = box(canvas, { left: 0, top: height - footerHeight, width, height: footerHeight }, "#176341", back);
+    text(backButton, 0, Math.floor(footerHeight / 2), width, "[B 返回主页]");
     renderer.requestRender();
   }
 
@@ -164,7 +166,8 @@ export function createColorTest(renderer: CliRenderer, actions: Actions) {
     parent = owner;
     width = columns;
     height = rows;
-    tiles = width >= 24 && height >= 8 ? paletteTiles(width, height) : [];
+    footerHeight = height >= 16 ? 4 : 3;
+    tiles = width >= 24 && height >= 8 ? paletteTiles(width, height - footerHeight - 1) : [];
     draw();
   }
 
