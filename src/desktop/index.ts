@@ -2,7 +2,7 @@ import { BoxRenderable, TextRenderable, createCliRenderer, link, t, type MouseEv
 import { createCalendarApp } from "../apps/calendar-app.ts";
 import { createColorTest } from "../apps/color-test.ts";
 import { createSettingsApp } from "../apps/settings-app.ts";
-import { createSystemDashboard } from "../apps/system-dashboard.ts";
+import { createSystemDashboard, systemDashboardTitle } from "../apps/system-dashboard.ts";
 import { createTouchTest } from "../apps/touch-test.ts";
 import { holidayCountdown, monthDays, type CalendarDate } from "../calendar.ts";
 import { holidayLabel, lunarLabels } from "../i18n/calendar.ts";
@@ -78,7 +78,7 @@ const settingsApp = createSettingsApp(renderer, {
 });
 const touchTest = createTouchTest(renderer, () => show("home"));
 const launcher = createLauncher(renderer, [
-  { id: "system", title: () => "System Dashboard", description: () => tr("CPU、内存、存储和网络", "CPU, memory, disk and network"), shortcut: "d", open: () => show("system") },
+  { id: "system", title: systemDashboardTitle, description: () => tr("CPU、内存、存储和网络", "CPU, memory, disk and network"), shortcut: "d", open: () => show("system") },
   { id: "touch", title: () => tr("触控测试", "Touch Test"), description: () => tr("五点落点检测", "Five-point touch test"), shortcut: "t", open: () => show("touch") },
   { id: "colors", title: () => tr("颜色测试", "Color Test"), description: () => tr("调色盘和全屏纯色", "Palette and full-screen swatches"), shortcut: "c", open: () => show("colors") },
   { id: "settings", title: () => tr("设置", "Settings"), description: () => tr("主题、时钟和天气", "Language, themes and preferences"), shortcut: "s", open: () => show("settings") },

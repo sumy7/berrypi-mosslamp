@@ -215,6 +215,10 @@ function position(left: number, top: number, width: number, height: number) {
 
 const rowColor = { plain: "ink", caption: "accent", meter: "active", warning: "alert" } as const;
 
+export function systemDashboardTitle() {
+  return tr("系统监控", "System Dashboard");
+}
+
 export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
   const offsets = Array<number>(tabCount).fill(0);
   let tab = 0;
@@ -316,7 +320,7 @@ export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
       tr("5 网络", compact ? "5 Net" : "5 Network"),
     ];
     window = createWindow(renderer, parent, columns, rows, {
-      title: "System Dashboard",
+      title: systemDashboardTitle(),
       tabs: labels.map((label, index) => ({
         label: columns < 30 ? label.replace(" ", "") : label,
         action: () => changeTab(index),
