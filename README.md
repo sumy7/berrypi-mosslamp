@@ -4,7 +4,7 @@
 
 - 大字时钟、农历、可翻页月历和指定地点的天气
 - IP、上下行网速、CPU、内存、磁盘和温度
-- System Dashboard、五点触控测试、桌面快捷入口和登录自启动
+- System Dashboard、五点触控测试、颜色测试、桌面快捷入口和登录自启动
 
 ## 安装
 
@@ -62,6 +62,7 @@ git pull --ff-only
 | --- | --- |
 | `D` | 打开 System Dashboard 或返回主界面 |
 | `T` | 打开五点触控测试 |
+| `C` | 打开颜色测试 |
 | `R` | 刷新读数，在触控测试里重新开始 |
 | `←` / `→` | 在主界面翻月，在 System Dashboard 切换标签 |
 | `0` | 回到本月 |
@@ -75,6 +76,14 @@ git pull --ff-only
 在主界面点 **系统** 或按 `D` 进入。默认打开 **Overview**，整合 CPU、内存、存储、温度、供电和网络的关键读数。其他四个标签对应 **CPU**、**内存**、**存储** 和 **网络**，可查各核心负载、Swap、根分区 I/O 和各网卡数据。
 
 点标签、用 `1`–`5` 或按左右方向键切换。内容超出屏幕时，可拖动右侧滚动条，或用滚轮、上下方向键及 `PgUp` / `PgDn` 查看。用 `B` 或 `Esc` 返回苔灯主界面。这个应用的紧凑监控概览参考了 [SystemPi](https://github.com/WastelandSYS/systempi)。
+
+### 颜色测试
+
+在主界面点 **颜色** 或按 `C` 打开。**常用色**包含 RGB 三原色、青、品红、黄、黑白、橙和三档灰。点击色块进入纯色全屏，再点一下或按 `B` / `Esc` 返回。
+
+**SystemPi 主题**包含 Matrix、Amber、Ocean、Raspberry Pi、Synthwave 和 Ice。点击主题可对比文字与底色，再点单个色块可全屏查看。色块使用 [SystemPi 的代表色](https://github.com/WastelandSYS/systempi/blob/main/systempi.py)转换成 RGB，预览底色由苔灯搭配。
+
+用 `1` / `2` 切换「常用色」和「SystemPi 主题」，方向键选择，`Enter` 确定。选色后的全屏预览可用于检查偏色、亮度不均和坏点。
 
 ## 地点与时区
 

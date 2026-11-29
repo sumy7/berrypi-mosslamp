@@ -1,10 +1,11 @@
 import { appendFile } from "node:fs/promises";
 import { BoxRenderable, TextRenderable, createCliRenderer, link, t, type MouseEvent } from "@opentui/core";
+import { createColorTest } from "./color-test.ts";
 import { createStatusSampler, type Status } from "./status.ts";
 import { createSystemDashboard } from "./system-dashboard.ts";
 import { createSystemTelemetrySampler, type SystemTelemetry } from "./system-telemetry.ts";
 
-type View = "home" | "system" | "touch";
+type View = "home" | "system" | "touch" | "colors";
 type Bounds = { x: number; y: number; width: number; height: number };
 type Point = { x: number; y: number };
 
@@ -67,6 +68,10 @@ const renderer = await createCliRenderer({
 const systemDashboard = createSystemDashboard(renderer, {
   back: () => show("home"),
   refresh: () => { void refresh(); },
+  quit: () => { void quit(); },
+});
+const colorTest = createColorTest(renderer, {
+  back: () => show("home"),
   quit: () => { void quit(); },
 });
 
@@ -224,7 +229,9 @@ function drawHeader(width: number, title: string) {
 }
 
 function drawFooter(width: number, height: number, entries: [string, () => void][]) {
-  const segment = Math.floor(width / entries.length);
+  const lastLabel = entries[entries.length - 1][0];
+  const lastWidth = Math.min(width, Math.max(Math.floor(width / entries.length), Bun.stringWidth(lastLabel) + 2));
+  const segment = Math.floor((width - lastWidth) / (entries.length - 1));
   const top = height - 2;
   box(0, top, width, 2, colors.forest);
   for (const [index, [label, action]] of entries.entries()) {
@@ -235,10 +242,12 @@ function drawFooter(width: number, height: number, entries: [string, () => void]
 }
 
 function overviewFooter(width: number, height: number) {
+  const compact = width < 52;
   drawFooter(width, height, [
-    ["[D 系统]", () => show("system")],
-    ["[T 触控]", () => show("touch")],
-    ["[R 刷新]", () => { void refresh(); }],
+    [compact ? "系统" : "[D 系统]", () => show("system")],
+    [compact ? "触控" : "[T 触控]", () => show("touch")],
+    [compact ? "颜色" : "[C 颜色]", () => show("colors")],
+    [compact ? "刷新" : "[R 刷新]", () => { void refresh(); }],
     ["回到桌面", () => { void quit(); }],
   ]);
 }
@@ -463,6 +472,7 @@ function draw() {
   if (closed) return;
   if (scene) {
     systemDashboard.unmount();
+    colorTest.unmount();
     renderer.root.remove(scene);
     scene.destroyRecursively();
   }
@@ -475,6 +485,7 @@ function draw() {
   redraw = [];
   const { width, height } = renderer;
   if (view === "touch") drawTouch(width, height);
+  else if (view === "colors") colorTest.mount(scene, width, height);
   else if (view === "system") {
     systemDashboard.mount(scene, width, height);
     systemDashboard.update(status, telemetry);
@@ -495,6 +506,7 @@ function show(next: View) {
   if (view === "touch") resetTouch();
   else {
     if (view === "system") systemDashboard.reset();
+    if (view === "colors") colorTest.reset();
     draw();
     if (view === "system") void refresh();
   }
@@ -549,6 +561,7 @@ async function quit() {
   clearInterval(clockTimer);
   clearInterval(statusTimer);
   systemDashboard.unmount();
+  colorTest.unmount();
   renderer.destroy();
   await Promise.all([renderer.closed, touchLog]);
 }
@@ -557,7 +570,9 @@ process.once("SIGINT", () => { void quit(); });
 process.once("SIGTERM", () => { void quit(); });
 renderer.on("resize", draw);
 renderer.keyInput.on("keypress", ({ name, ctrl, shift }) => {
-  if (name === "q" || (ctrl && name === "c")) void quit();
+  if (name === "q" || (ctrl && name === "c")) { void quit(); return; }
+  if (view === "colors" && colorTest.handleKey(name, shift)) return;
+  if (name === "c") show("colors");
   else if (name === "escape" || name === "b") show("home");
   else if (name === "t") show("touch");
   else if (name === "d") show(view === "system" ? "home" : "system");
