@@ -26,7 +26,7 @@ export function createStatusSampler(
     return reader?.read() ?? null;
   }
 
-  async function sample(): Promise<Status> {
+  async function collectStatus(): Promise<Status> {
     const metrics = await sampleMetrics();
     return { ...metrics, weather: readWeather() };
   }
@@ -34,7 +34,7 @@ export function createStatusSampler(
   return {
     sample() {
       readWeather();
-      return pending ??= sample().finally(() => { pending = undefined; });
+      return pending ??= collectStatus().finally(() => { pending = undefined; });
     },
     dispose() {
       disposed = true;
