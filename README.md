@@ -79,11 +79,7 @@ git pull --ff-only
 
 ### 颜色测试
 
-在主界面点 **颜色** 或按 `C` 打开。**常用色**包含 RGB 三原色、青、品红、黄、黑白、橙和三档灰。点击色块进入纯色全屏，再点一下或按 `B` / `Esc` 返回。
-
-**SystemPi 主题**包含 Matrix、Amber、Ocean、Raspberry Pi、Synthwave 和 Ice。点击主题可对比文字与底色，再点单个色块可全屏查看。色块使用 [SystemPi 的代表色](https://github.com/WastelandSYS/systempi/blob/main/systempi.py)转换成 RGB，预览底色由苔灯搭配。
-
-用 `1` / `2` 切换「常用色」和「SystemPi 主题」，方向键选择，`Enter` 确定。选色后的全屏预览可用于检查偏色、亮度不均和坏点。
+在主界面点 **颜色** 或按 `C` 打开调色盘。点击色块进入纯色全屏，再点一下或按 `B` / `Esc` 返回。也可以用方向键选择色块，按 `Enter` 全屏。纯色可用于检查偏色、亮度不均和坏点。
 
 ## 地点与时区
 

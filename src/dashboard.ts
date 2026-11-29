@@ -571,7 +571,7 @@ process.once("SIGTERM", () => { void quit(); });
 renderer.on("resize", draw);
 renderer.keyInput.on("keypress", ({ name, ctrl, shift }) => {
   if (name === "q" || (ctrl && name === "c")) { void quit(); return; }
-  if (view === "colors" && colorTest.handleKey(name, shift)) return;
+  if (view === "colors" && colorTest.handleKey(name)) return;
   if (name === "c") show("colors");
   else if (name === "escape" || name === "b") show("home");
   else if (name === "t") show("touch");
