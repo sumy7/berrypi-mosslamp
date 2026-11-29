@@ -1,5 +1,7 @@
 import { appendFile } from "node:fs/promises";
 import { BoxRenderable, TextRenderable, createCliRenderer, link, t, type MouseEvent } from "@opentui/core";
+import { createCalendarApp } from "./calendar-app.ts";
+import { holidayCountdown, lunarDate, monthDays, type CalendarDate } from "./calendar.ts";
 import { createColorTest } from "./color-test.ts";
 import { createLauncher } from "./launcher.ts";
 import { loadPreferences, savePreferences, type Preferences } from "./preferences.ts";
@@ -9,7 +11,7 @@ import { createSystemDashboard } from "./system-dashboard.ts";
 import { createSystemTelemetrySampler, type SystemTelemetry } from "./system-telemetry.ts";
 import { colors, setTheme } from "./theme.ts";
 
-type View = "home" | "launcher" | "system" | "touch" | "colors" | "settings";
+type View = "home" | "launcher" | "system" | "touch" | "colors" | "settings" | "calendar";
 type Bounds = { x: number; y: number; width: number; height: number };
 type Point = { x: number; y: number };
 
@@ -29,12 +31,6 @@ const dateFormat = new Intl.DateTimeFormat("zh-CN", {
   day: "numeric",
   weekday: "short",
 });
-const lunarFormat = new Intl.DateTimeFormat("zh-CN-u-ca-chinese", {
-  timeZone,
-  month: "long",
-  day: "numeric",
-});
-const lunarDays = "初一 初二 初三 初四 初五 初六 初七 初八 初九 初十 十一 十二 十三 十四 十五 十六 十七 十八 十九 二十 廿一 廿二 廿三 廿四 廿五 廿六 廿七 廿八 廿九 三十".split(" ");
 const clockDigits = [
   ["███", "█ █", "█ █", "█ █", "███"], [" ██", "  █", "  █", "  █", "  █"],
   ["███", "  █", "███", "█  ", "███"], ["███", "  █", "███", "  █", "███"],
@@ -73,6 +69,7 @@ const launcher = createLauncher(renderer, [
   { id: "touch", title: "触控测试", description: "五点落点检测", shortcut: "t", open: () => show("touch") },
   { id: "colors", title: "颜色测试", description: "调色盘和全屏纯色", shortcut: "c", open: () => show("colors") },
   { id: "settings", title: "设置", description: "主题、时钟和天气", shortcut: "s", open: () => show("settings") },
+  { id: "calendar", title: "日历", description: "农历、节假日和年度进度", shortcut: "m", open: () => openCalendar() },
   { id: "desktop", title: "回到桌面", description: "关闭苔灯全屏", shortcut: "q", open: () => { void quit(); } },
 ], () => show("home"));
 
@@ -99,6 +96,12 @@ let preferencesWrite = Promise.resolve();
 let preferencesStatus = "";
 let preferencesRevision = 0;
 
+const calendarApp = createCalendarApp(renderer, {
+  back: () => show("home"),
+  today: currentCalendarDate,
+  weekStart: () => preferences.weekStart,
+});
+
 function parts(format: Intl.DateTimeFormat, date: Date) {
   return Object.fromEntries(format.formatToParts(date).map(({ type, value }) => [type, value]));
 }
@@ -122,6 +125,7 @@ function positioned(x: number, y: number, width: number, height: number) {
 function box(
   x: number, y: number, width: number, height: number,
   backgroundColor: string, options: { border?: boolean; onMouseDown?: (event: MouseEvent) => void } = {},
+  parent = scene!,
 ) {
   const node = new BoxRenderable(renderer, {
     ...positioned(x, y, width, height),
@@ -130,7 +134,7 @@ function box(
     ...(options.border ? { borderColor: colors.line } : {}),
     ...options,
   });
-  scene!.add(node);
+  parent.add(node);
   return node;
 }
 
@@ -164,16 +168,18 @@ function text(
   }
 }
 
-function button(x: number, y: number, width: number, height: number, label: string, action: () => void) {
+function tap(action: () => void) {
+  return (event: MouseEvent) => {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    event.preventDefault();
+    action();
+  };
+}
+
+function button(x: number, y: number, width: number, height: number, label: string, action: () => void, parent = scene!) {
   if (width <= 0 || height <= 0) return;
-  const node = box(x, y, width, height, colors.button, {
-    onMouseDown: (event) => {
-      if (event.button !== 0) return;
-      event.stopPropagation();
-      event.preventDefault();
-      action();
-    },
-  });
+  const node = box(x, y, width, height, colors.button, { onMouseDown: tap(action) }, parent);
   text(0, Math.floor((height - 1) / 2), width, label, colors.chromeText, 1, "center", undefined, node);
 }
 
@@ -255,19 +261,24 @@ function dateLine() {
   return `${date.month}月${date.day}日  ${date.weekday}`;
 }
 
+function currentCalendarDate(): CalendarDate {
+  const { year, month, day } = parts(dateFormat, now);
+  return { year: Number(year), month: Number(month), day: Number(day) };
+}
+
+function holidaySummary() {
+  const next = holidayCountdown(currentCalendarDate());
+  if (!next) return "暂无已公布假期";
+  return next.days === 0 ? `${next.holiday.name}假期今日开始` : `距${next.holiday.name}假期 ${next.days} 天`;
+}
+
 function lunarLine() {
-  if (lunarFormat.resolvedOptions().calendar !== "chinese") return "";
-  const date = parts(lunarFormat, now);
-  return `农历${date.month}${lunarDays[Number(date.day) - 1] ?? date.day}`;
+  const lunar = lunarDate(currentCalendarDate());
+  return lunar ? `农历${lunar.label}` : "";
 }
 
 function clockParts() {
   return parts(preferences.clockFormat === "12h" ? clockFormat12h : clockFormat, now);
-}
-
-function clockDetails() {
-  const { dayPeriod } = clockParts();
-  return [dayPeriod, lunarLine()].filter(Boolean).join(" · ");
 }
 
 function compactClock() {
@@ -293,36 +304,47 @@ function drawClock(x: number, y: number, width: number) {
   if (preferences.showSeconds) {
     text(start + timeWidth + 1, y + 4, secondsWidth, () => clockParts().second, colors.accent);
   }
-  text(x, y + 5, width, clockDetails, colors.muted, 1, "center");
+  const lunar = lunarLine();
+  text(x, y + 5, width, () => [clockParts().dayPeriod, lunar].filter(Boolean).join(" · "), colors.muted, 1, "center");
 }
 
 function drawCalendar(x: number, y: number, width: number, height: number) {
-  const date = parts(dateFormat, now);
-  const monthStart = new Date(Date.UTC(Number(date.year), Number(date.month) - 1 + monthOffset, 1));
+  const today = currentCalendarDate();
+  const monthStart = new Date(Date.UTC(today.year, today.month - 1 + monthOffset, 1));
   const year = monthStart.getUTCFullYear();
-  const month = monthStart.getUTCMonth();
+  const month = monthStart.getUTCMonth() + 1;
   const mondayFirst = preferences.weekStart === "monday";
   const firstWeekday = (monthStart.getUTCDay() + (mondayFirst ? 6 : 0)) % 7;
-  const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const firstColumn = x + Math.floor((width - 21) / 2);
+  const days = monthDays(year, month);
+  const contentWidth = width - 2;
+  const contentHeight = height - 2;
+  const firstColumn = Math.floor((contentWidth - 21) / 2);
   const weekStep = height >= 17 ? 2 : 1;
-  box(x, y, width, height, colors.panel, { border: true });
-  button(x + 1, y + 1, 3, 1, "‹", () => moveMonth(-1));
-  button(x + width - 4, y + 1, 3, 1, "›", () => moveMonth(1));
-  text(x + 4, y + 1, width - 8, `${year}年 ${month + 1}月`, colors.accent, 1, "center");
-  text(firstColumn, y + 2, 21, mondayFirst ? "一 二 三 四 五 六 日" : "日 一 二 三 四 五 六", colors.muted);
+  const openMonth = () => openCalendar(monthOffset === 0 ? today : { year, month, day: 1 });
+  const frame = box(x, y, width, height, colors.panel, { border: true, onMouseDown: tap(openMonth) });
+  const panel = box(0, 0, contentWidth, contentHeight, colors.panel, {}, frame);
+  button(0, 0, 3, 1, "‹", () => moveMonth(-1), panel);
+  button(contentWidth - 3, 0, 3, 1, "›", () => moveMonth(1), panel);
+  text(3, 0, contentWidth - 6, `${year}年 ${month}月`, colors.accent, 1, "center", undefined, panel);
+  text(firstColumn, 1, 21, mondayFirst ? "一 二 三 四 五 六 日" : "日 一 二 三 四 五 六", colors.muted, 1, "left", undefined, panel);
   for (let day = 1; day <= days; day++) {
     const slot = firstWeekday + day - 1;
-    const today = monthOffset === 0 && day === Number(date.day);
+    const isToday = monthOffset === 0 && day === today.day;
+    const cell = box(firstColumn + slot % 7 * 3, 2 + Math.floor(slot / 7) * weekStep,
+      3, weekStep, colors.panel, { onMouseDown: tap(() => openCalendar({ year, month, day })) }, panel);
     text(
-      firstColumn + slot % 7 * 3, y + 3 + Math.floor(slot / 7) * weekStep, 2,
-      String(day).padStart(2, " "), today ? colors.onAccent : colors.ink, 1, "left",
-      today ? colors.accent : undefined,
+      0, 0, 2, String(day).padStart(2, " "), isToday ? colors.onAccent : colors.ink, 1, "left",
+      isToday ? colors.accent : undefined, cell,
     );
   }
-  if (monthOffset !== 0 && height >= 11) {
-    button(x + width - 9, y + height - 2, 8, 1, "[0 本月]", () => moveMonth(0, true));
+  const lastDateRow = 2 + Math.floor((firstWeekday + days - 1) / 7) * weekStep + weekStep - 1;
+  if (lastDateRow < contentHeight - 2) {
+    button(0, contentHeight - 2, 10, 1, "[M 日历]", openMonth, panel);
+    if (monthOffset !== 0) {
+      button(contentWidth - 8, contentHeight - 2, 8, 1, "[0 本月]", () => moveMonth(0, true), panel);
+    }
   }
+  text(0, contentHeight - 1, contentWidth, holidaySummary(), colors.accent, 1, "center", undefined, panel);
 }
 
 const resources = [
@@ -375,9 +397,11 @@ function drawOverview(width: number, height: number) {
 
 function drawCompact(width: number, height: number) {
   drawHeader(width, title);
+  if (height >= 4) button(1, 1, width - 2, 1, holidaySummary(), () => openCalendar());
+  const lunar = lunarLine();
   const lines = [
     compactClock,
-    lunarLine,
+    () => lunar,
     ...(preferences.showWeather ? [weather, () => status?.weather?.stale ? "显示上次预报" : ""] : []),
     () => `IP ${status?.network.ipv4 ?? "--"} · ${networkName()}`,
     () => `↑ ${speed(status?.network.txBytesPerSecond)}  ↓ ${speed(status?.network.rxBytesPerSecond)}`,
@@ -498,6 +522,7 @@ function draw() {
   if (closed) return;
   if (scene) {
     launcher.unmount();
+    calendarApp.unmount();
     settingsApp.unmount();
     systemDashboard.unmount();
     colorTest.unmount();
@@ -513,6 +538,7 @@ function draw() {
   redraw = [];
   const { width, height } = renderer;
   if (view === "launcher") launcher.mount(scene, width, height);
+  else if (view === "calendar") calendarApp.mount(scene, width, height);
   else if (view === "settings") settingsApp.mount(scene, width, height);
   else if (view === "touch") drawTouch(width, height);
   else if (view === "colors") colorTest.mount(scene, width, height);
@@ -541,6 +567,11 @@ function show(next: View) {
     draw();
     if (view === "system") void refresh();
   }
+}
+
+function openCalendar(date?: CalendarDate) {
+  calendarApp.reset(date);
+  show("calendar");
 }
 
 function updatePreferences(patch: Partial<Preferences>) {
@@ -620,6 +651,7 @@ async function quit() {
   clearInterval(clockTimer);
   clearInterval(statusTimer);
   launcher.unmount();
+  calendarApp.unmount();
   settingsApp.unmount();
   systemDashboard.unmount();
   colorTest.unmount();
@@ -633,6 +665,7 @@ renderer.on("resize", draw);
 renderer.keyInput.on("keypress", ({ name, ctrl, shift }) => {
   if (ctrl && name === "c") { void quit(); return; }
   if (view === "launcher" && launcher.handleKey(name)) return;
+  if (view === "calendar" && calendarApp.handleKey(name)) return;
   if (view === "settings" && settingsApp.handleKey(name, shift)) return;
   if (view === "colors" && colorTest.handleKey(name)) return;
   if (view === "system" && systemDashboard.handleKey(name, shift)) return;
@@ -642,7 +675,8 @@ renderer.keyInput.on("keypress", ({ name, ctrl, shift }) => {
     if (view === "touch") resetTouch();
     else void refresh();
   } else if (view === "home") {
-    if (name === "left") moveMonth(-1);
+    if (name === "m") openCalendar();
+    else if (name === "left") moveMonth(-1);
     else if (name === "right") moveMonth(1);
     else if (name === "0") moveMonth(0, true);
   }
