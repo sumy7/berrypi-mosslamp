@@ -16,7 +16,7 @@ const palette = {
 };
 const unknown = "--";
 
-type Actions = { back: () => void; refresh: () => void; quit: () => void };
+type Actions = { back: () => void; refresh: () => void };
 type Tone = "plain" | "caption" | "meter" | "warning";
 type Row = { text: string; tone: Tone };
 type RowNode = { renderable: TextRenderable; row: Row };
@@ -375,10 +375,9 @@ export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
     }
     paintTabs();
     mountScroll();
-    const footerWidth = Math.floor(width / 3);
-    addButton("[B 返回]", 0, height - 2, footerWidth, 2, actions.back);
-    addButton("[R 刷新]", footerWidth, height - 2, footerWidth, 2, actions.refresh);
-    addButton("回到桌面", footerWidth * 2, height - 2, width - footerWidth * 2, 2, actions.quit);
+    const footerWidth = Math.floor(width / 2);
+    addButton("[B 返回启动器]", 0, height - 2, footerWidth, 2, actions.back);
+    addButton("[R 刷新]", footerWidth, height - 2, width - footerWidth, 2, actions.refresh);
   }
 
   function update(nextStatus: Status | null, nextTelemetry: SystemTelemetry | null) {
@@ -399,7 +398,6 @@ export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
     else if (name === "end") scroll?.scrollTo(Infinity);
     else if (name === "escape" || name === "b") actions.back();
     else if (name === "r") actions.refresh();
-    else if (name === "q") actions.quit();
     else return false;
     return true;
   }

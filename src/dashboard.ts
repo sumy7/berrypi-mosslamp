@@ -1,11 +1,12 @@
 import { appendFile } from "node:fs/promises";
 import { BoxRenderable, TextRenderable, createCliRenderer, link, t, type MouseEvent } from "@opentui/core";
 import { createColorTest } from "./color-test.ts";
+import { createLauncher } from "./launcher.ts";
 import { createStatusSampler, type Status } from "./status.ts";
 import { createSystemDashboard } from "./system-dashboard.ts";
 import { createSystemTelemetrySampler, type SystemTelemetry } from "./system-telemetry.ts";
 
-type View = "home" | "system" | "touch" | "colors";
+type View = "home" | "launcher" | "system" | "touch" | "colors";
 type Bounds = { x: number; y: number; width: number; height: number };
 type Point = { x: number; y: number };
 
@@ -66,14 +67,18 @@ const renderer = await createCliRenderer({
 });
 
 const systemDashboard = createSystemDashboard(renderer, {
-  back: () => show("home"),
+  back: () => show("launcher"),
   refresh: () => { void refresh(); },
-  quit: () => { void quit(); },
 });
 const colorTest = createColorTest(renderer, {
-  back: () => show("home"),
-  quit: () => { void quit(); },
+  back: () => show("launcher"),
 });
+const launcher = createLauncher(renderer, [
+  { id: "system", title: "System Dashboard", description: "CPU、内存、存储和网络", shortcut: "d", open: () => show("system") },
+  { id: "touch", title: "触控测试", description: "五点落点检测", shortcut: "t", open: () => show("touch") },
+  { id: "colors", title: "颜色测试", description: "调色盘和全屏纯色", shortcut: "c", open: () => show("colors") },
+  { id: "desktop", title: "回到桌面", description: "关闭苔灯全屏", shortcut: "q", open: () => { void quit(); } },
+], () => show("home"));
 
 let view: View = "home";
 let scene: BoxRenderable | undefined;
@@ -229,9 +234,7 @@ function drawHeader(width: number, title: string) {
 }
 
 function drawFooter(width: number, height: number, entries: [string, () => void][]) {
-  const lastLabel = entries[entries.length - 1][0];
-  const lastWidth = Math.min(width, Math.max(Math.floor(width / entries.length), Bun.stringWidth(lastLabel) + 2));
-  const segment = Math.floor((width - lastWidth) / (entries.length - 1));
+  const segment = Math.floor(width / entries.length);
   const top = height - 2;
   box(0, top, width, 2, colors.forest);
   for (const [index, [label, action]] of entries.entries()) {
@@ -242,13 +245,9 @@ function drawFooter(width: number, height: number, entries: [string, () => void]
 }
 
 function overviewFooter(width: number, height: number) {
-  const compact = width < 52;
   drawFooter(width, height, [
-    [compact ? "系统" : "[D 系统]", () => show("system")],
-    [compact ? "触控" : "[T 触控]", () => show("touch")],
-    [compact ? "颜色" : "[C 颜色]", () => show("colors")],
-    [compact ? "刷新" : "[R 刷新]", () => { void refresh(); }],
-    ["回到桌面", () => { void quit(); }],
+    ["[L 启动器]", () => show("launcher")],
+    ["[R 刷新]", () => { void refresh(); }],
   ]);
 }
 
@@ -419,7 +418,7 @@ function handleTouch(event: MouseEvent, bounds: Bounds) {
 }
 
 function drawTouch(width: number, height: number) {
-  drawHeader(width, `${title} / 触控落点测试`);
+  drawHeader(width, "触控落点测试");
   if (width < 22 || height < 10) {
     text(1, 2, width - 2, "请放大终端窗口");
   } else {
@@ -448,9 +447,8 @@ function drawTouch(width: number, height: number) {
     }
   }
   if (height >= 4) drawFooter(width, height, [
-    ["[B 返回]", () => show("home")],
+    ["[B 返回启动器]", () => show("launcher")],
     ["[R 重测]", resetTouch],
-    ["回到桌面", () => { void quit(); }],
   ]);
 }
 
@@ -471,6 +469,7 @@ function updateValues() {
 function draw() {
   if (closed) return;
   if (scene) {
+    launcher.unmount();
     systemDashboard.unmount();
     colorTest.unmount();
     renderer.root.remove(scene);
@@ -484,7 +483,8 @@ function draw() {
   renderer.root.add(scene);
   redraw = [];
   const { width, height } = renderer;
-  if (view === "touch") drawTouch(width, height);
+  if (view === "launcher") launcher.mount(scene, width, height);
+  else if (view === "touch") drawTouch(width, height);
   else if (view === "colors") colorTest.mount(scene, width, height);
   else if (view === "system") {
     systemDashboard.mount(scene, width, height);
@@ -560,6 +560,7 @@ async function quit() {
   closed = true;
   clearInterval(clockTimer);
   clearInterval(statusTimer);
+  launcher.unmount();
   systemDashboard.unmount();
   colorTest.unmount();
   renderer.destroy();
@@ -570,17 +571,15 @@ process.once("SIGINT", () => { void quit(); });
 process.once("SIGTERM", () => { void quit(); });
 renderer.on("resize", draw);
 renderer.keyInput.on("keypress", ({ name, ctrl, shift }) => {
-  if (name === "q" || (ctrl && name === "c")) { void quit(); return; }
+  if (ctrl && name === "c") { void quit(); return; }
+  if (view === "launcher" && launcher.handleKey(name)) return;
   if (view === "colors" && colorTest.handleKey(name)) return;
-  if (name === "c") show("colors");
-  else if (name === "escape" || name === "b") show("home");
-  else if (name === "t") show("touch");
-  else if (name === "d") show(view === "system" ? "home" : "system");
+  if (view === "system" && systemDashboard.handleKey(name, shift)) return;
+  if (name === "l") show(view === "launcher" ? "home" : "launcher");
+  else if (view === "touch" && (name === "escape" || name === "b")) show("launcher");
   else if (name === "r") {
     if (view === "touch") resetTouch();
     else void refresh();
-  } else if (view === "system") {
-    systemDashboard.handleKey(name, shift);
   } else if (view === "home") {
     if (name === "left") moveMonth(-1);
     else if (name === "right") moveMonth(1);

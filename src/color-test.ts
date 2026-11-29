@@ -1,6 +1,6 @@
 import { BoxRenderable, TextRenderable, type CliRenderer } from "@opentui/core";
 
-type Actions = { back: () => void; quit: () => void };
+type Actions = { back: () => void };
 type Bounds = { left: number; top: number; width: number; height: number };
 type Tile = Bounds & { index: number; row: number };
 
@@ -128,11 +128,8 @@ export function createColorTest(renderer: CliRenderer, actions: Actions) {
       }
     }
 
-    const half = Math.floor(width / 2);
-    const backButton = box(canvas, { left: 0, top: height - 2, width: half, height: 2 }, forest, back);
-    const quitButton = box(canvas, { left: half, top: height - 2, width: width - half, height: 2 }, "#20553C", actions.quit);
-    text(backButton, 0, 0, half, "[B 返回]");
-    text(quitButton, 0, 0, width - half, "回到桌面");
+    const backButton = box(canvas, { left: 0, top: height - 2, width, height: 2 }, forest, back);
+    text(backButton, 0, 0, width, "[B 返回启动器]");
     renderer.requestRender();
   }
 
