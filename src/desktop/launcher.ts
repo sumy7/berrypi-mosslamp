@@ -78,7 +78,7 @@ export function createLauncher(renderer: CliRenderer, apps: readonly LauncherApp
       draw();
       dialog = createChoiceMenu(renderer, page, columns, rows, {
         title: app.confirm(),
-        items: [{ label: tr("取消", "Cancel") }, { label: app.title() }],
+        items: [{ label: tr("取消", "Cancel", "取消", "キャンセル") }, { label: app.title() }],
         selected: 0,
         cancel: closeDialog,
         select: (choice) => {
@@ -95,11 +95,11 @@ export function createLauncher(renderer: CliRenderer, apps: readonly LauncherApp
     clear();
     cards = [];
     const window = createWindow(renderer, owner, columns, rows, {
-      title: tr("启动器", "Launcher"), back,
+      title: tr("启动器", "Launcher", "啟動器", "ランチャー"), back,
     });
     page = window.root;
     if (columns < 34 || rows < 10) {
-      if (window.bodyHeight > 0) text(window.body, 1, 0, columns - 2, tr("请放大终端", "Enlarge the terminal"), colors.ink);
+      if (window.bodyHeight > 0) text(window.body, 1, 0, columns - 2, tr("请放大终端", "Enlarge the terminal", "請放大終端機", "端末を拡大してください"), colors.ink);
       renderer.requestRender();
       return;
     }

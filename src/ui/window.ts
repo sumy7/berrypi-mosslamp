@@ -27,7 +27,7 @@ export function clipText(value: string, width: number): string {
 export function createWindow(renderer: CliRenderer, parent: BoxRenderable, width: number, height: number, options: WindowOptions) {
   const tabs = options.tabs ?? [];
   const menu = [...(options.menu ?? [])];
-  if (options.back) menu.unshift({ label: tr("[B 返回主页]", "[B Home]"), action: options.back });
+  if (options.back) menu.unshift({ label: tr("[B 返回主页]", "[B Home]", "[B 返回首頁]", "[B ホーム]"), action: options.back });
   const barHeight = height < 16 ? 1 : 2;
   const titleHeight = Math.min(1, height);
   const menuHeight = menu.length ? Math.min(options.menuRows ?? barHeight, height - titleHeight) : 0;

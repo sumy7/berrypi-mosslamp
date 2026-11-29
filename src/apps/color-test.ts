@@ -107,10 +107,10 @@ export function createColorTest(renderer: CliRenderer, actions: Actions) {
     }
 
     const hint = width >= 40
-      ? tr("点色块全屏 · 再点返回", "Tap to fill · tap to return")
-      : tr("点色块全屏", "Tap a swatch");
+      ? tr("点色块全屏 · 再点返回", "Tap to fill · tap to return", "點選色塊全螢幕 · 再點返回", "色をタップして全画面表示 · 再タップで戻る")
+      : tr("点色块全屏", "Tap a swatch", "點選色塊全螢幕", "色をタップして全画面表示");
     const window = createWindow(renderer, parent, width, height, {
-      title: tr("颜色测试", "Color Test"),
+      title: tr("颜色测试", "Color Test", "色彩測試", "色表示テスト"),
       status: keyboardFocus ? swatches[selected] : hint,
       back,
       menuRows: height >= 16 ? 4 : 3,
@@ -119,7 +119,7 @@ export function createColorTest(renderer: CliRenderer, actions: Actions) {
     tiles = width >= 24 && height >= 8 ? paletteTiles(window.bodyWidth, window.bodyHeight) : [];
     if (!tiles.length) {
       if (window.bodyHeight > 0) {
-        text(window.body, 0, 0, window.bodyWidth, tr("请放大终端", "Enlarge the terminal"), colors.ink);
+        text(window.body, 0, 0, window.bodyWidth, tr("请放大终端", "Enlarge the terminal", "請放大終端機", "端末を拡大してください"), colors.ink);
       }
       renderer.requestRender();
       return;

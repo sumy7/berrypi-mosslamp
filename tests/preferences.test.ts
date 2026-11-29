@@ -24,8 +24,10 @@ test("existing settings gain a default locale and preserve the selected language
     const loaded = await loadPreferences();
     expect(loaded).toEqual({ ...existing, locale: "zh-CN" });
 
-    await savePreferences({ ...loaded, locale: "en" });
-    expect(await loadPreferences()).toEqual({ ...existing, locale: "en" });
+    for (const locale of ["zh-TW", "ja", "en"] as const) {
+      await savePreferences({ ...loaded, locale });
+      expect(await loadPreferences()).toEqual({ ...existing, locale });
+    }
 
     await writeFile(path, JSON.stringify({ ...existing, locale: "fr" }));
     expect(await loadPreferences()).toEqual({ ...existing, locale: "zh-CN" });

@@ -97,7 +97,7 @@ export function createChoiceMenu(renderer: CliRenderer, parent: BoxRenderable, w
     event.stopPropagation();
     options.cancel();
   };
-  text(footer, 0, 0, panelWidth, tr("[Esc 取消]", "[Esc Cancel]"), colors.chromeText, "center");
+  text(footer, 0, 0, panelWidth, tr("[Esc 取消]", "[Esc Cancel]", "[Esc 取消]", "[Esc キャンセル]"), colors.chromeText, "center");
 
   function focus(index: number) {
     focused = Math.max(0, Math.min(rows.length - 1, index));
