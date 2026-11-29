@@ -1,13 +1,7 @@
-import { tr } from "./index.ts";
+import type { TFunction } from "i18next";
+import { weatherCities } from "../system/weather.ts";
 
-const locationNames = new Map<string, readonly [string, string, string]>([
-  ["北京", ["Beijing", "北京", "北京"]],
-  ["上海", ["Shanghai", "上海", "上海"]],
-  ["广州", ["Guangzhou", "廣州", "広州"]],
-  ["成都", ["Chengdu", "成都", "成都"]],
-]);
-
-export function weatherLocationLabel(name: string): string {
-  const translation = locationNames.get(name);
-  return translation ? tr(name, ...translation) : name;
+export function weatherLocationLabel(t: TFunction, name: string): string {
+  const city = weatherCities.find(({ id, label }) => id !== "system" && label === name);
+  return city ? t(`weather.locations.${city.id}`) : name;
 }

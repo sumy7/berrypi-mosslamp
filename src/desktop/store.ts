@@ -1,6 +1,5 @@
 import { create } from "zustand";
 import type { CalendarDate } from "../calendar.ts";
-import { setLocale } from "../i18n/index.ts";
 import { defaultPreferences, savePreferences, type Preferences } from "../preferences.ts";
 import { createStatusSampler, type Status } from "../system/status.ts";
 import { createSystemTelemetrySampler, type SystemTelemetry } from "../system/system-telemetry.ts";
@@ -66,7 +65,6 @@ export const useDesktop = create<DesktopState>()((set, get) => ({
     const { preferences, status } = get();
     const next = { ...preferences, ...patch };
     const weatherChanged = next.showWeather !== preferences.showWeather || next.weatherCity !== preferences.weatherCity;
-    if (next.locale !== preferences.locale) setLocale(next.locale);
     set({ preferences: next, preferencesStatus: "saving", status: weatherChanged && status ? { ...status, weather: null } : status });
     const write = ++revision;
     function report(preferencesStatus: PreferencesStatus) {
@@ -81,7 +79,6 @@ export const useDesktop = create<DesktopState>()((set, get) => ({
 }));
 
 export function startDesktop(preferences: Preferences) {
-  setLocale(preferences.locale);
   const now = new Date();
   useDesktop.setState({ preferences, now, today: calendarDate(now) });
   const sampleStatus = createStatusSampler(() => useDesktop.getState().preferences);

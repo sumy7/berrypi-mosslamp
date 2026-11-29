@@ -2,7 +2,8 @@ import type { MouseEvent } from "@opentui/core";
 import { appendFile } from "node:fs/promises";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useDesktop } from "../desktop/store.ts";
-import { tr } from "../i18n/index.ts";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { isBackKey, useAppKeys, useTheme } from "../ui/hooks.ts";
 import { Label, position } from "../ui/primitives.tsx";
 import { Window } from "../ui/window.tsx";
@@ -12,8 +13,11 @@ type Bounds = Point & { width: number; height: number };
 type Feedback = { kind: "hit" | "miss"; x: number; y: number } | { kind: "error" } | null;
 
 const targets = [
-  ["左上", "top-left"], ["右上", "top-right"], ["右下", "bottom-right"],
-  ["左下", "bottom-left"], ["中央", "center"],
+  { id: "topLeft", logLabel: "左上" },
+  { id: "topRight", logLabel: "右上" },
+  { id: "bottomRight", logLabel: "右下" },
+  { id: "bottomLeft", logLabel: "左下" },
+  { id: "center", logLabel: "中央" },
 ] as const;
 const logPath = process.env.MOSSLAMP_TOUCH_LOG;
 let touchLog = Promise.resolve();
@@ -23,16 +27,17 @@ export function flushTouchLog() {
   return touchLog;
 }
 
-function feedbackLabel(feedback: Feedback) {
+function feedbackLabel(t: TFunction, feedback: Feedback) {
   if (!feedback) return "";
-  if (feedback.kind === "error") return tr("无法写入测试日志", "Could not write the test log", "無法寫入測試日誌", "テストログを書き込めません");
+  if (feedback.kind === "error") return t("touch.logError");
   const { x, y } = feedback;
   return feedback.kind === "hit"
-    ? tr(`已记录 · 偏移 (${x}, ${y}) 格`, `Offset (${x}, ${y}) cells`, `已記錄 · 偏移 (${x}, ${y}) 格`, `記録済み · ずれ (${x}, ${y}) マス`)
-    : tr(`未命中 · 落点 (${x}, ${y})`, `Miss at (${x}, ${y})`, `未命中 · 觸控位置 (${x}, ${y})`, `範囲外 · タップ位置 (${x}, ${y})`);
+    ? t("touch.hit", { x, y })
+    : t("touch.miss", { x, y });
 }
 
 export function TouchTest({ width, height }: { width: number; height: number }) {
+  const { t } = useTranslation();
   const colors = useTheme();
   const show = useDesktop((state) => state.show);
   const [step, setStep] = useState(0);
@@ -61,7 +66,7 @@ export function TouchTest({ width, height }: { width: number; height: number }) 
     if (!logPath) return;
     const id = currentAttempt.current;
     const record = JSON.stringify({
-      ts: new Date().toISOString(), event, step: step + 1, target: targets[step][0],
+      ts: new Date().toISOString(), event, step: step + 1, target: targets[step].logLabel,
       x: point.x, y: point.y, targetX: target.x, targetY: target.y,
       dx: point.x - target.x, dy: point.y - target.y,
       width, height, attempt: id,
@@ -104,12 +109,12 @@ export function TouchTest({ width, height }: { width: number; height: number }) 
   });
 
   return (
-    <Window width={width} height={height} title={tr("触控落点测试", "Touch Test", "觸控落點測試", "タッチ位置テスト")} back={back}
-      menu={[{ label: tr("[R 重测]", "[R Reset]", "[R 重測]", "[R やり直す]"), action: reset }]}>
+    <Window width={width} height={height} title={t("touch.title")} back={back}
+      menu={[{ label: t("touch.reset"), action: reset }]}>
       {({ height: bodyHeight, top }) => {
         if (width < 22 || bodyHeight < 7) {
           return <Label x={1} width={width - 2} fg={colors.ink}>
-            {tr("请放大终端窗口", "Enlarge the terminal", "請放大終端機視窗", "端末ウィンドウを拡大してください")}
+            {t("touch.enlargeTerminal")}
           </Label>;
         }
 
@@ -123,12 +128,11 @@ export function TouchTest({ width, height }: { width: number; height: number }) 
         const bounds = target && { x: target[0], y: target[1], width: targetWidth, height: targetHeight };
         const tap = (event: MouseEvent) => { if (bounds) handleTouch(event, bounds, top); };
         const instruction = bounds
-          ? tr(`${step + 1} / 5 · 点按${targets[step][0]}目标中心`, `${step + 1} / 5 · Tap the ${targets[step][1]} target`, `${step + 1} / 5 · 點按${targets[step][0]}目標中心`, `${step + 1} / 5 · ${targets[step][0]}の目印の中心をタップ`)
-          : tr(`5 / 5 · 最大偏移 ${maxOffset.toFixed(1)} 格`, `5 / 5 · Max offset: ${maxOffset.toFixed(1)} cells`,
-            `5 / 5 · 最大偏移 ${maxOffset.toFixed(1)} 格`, `5 / 5 · 最大のずれ ${maxOffset.toFixed(1)} マス`);
+          ? t("touch.instruction", { step: step + 1, target: t(`touch.targets.${targets[step].id}`) })
+          : t("touch.complete", { offset: maxOffset.toFixed(1) });
         const result = [
-          tr(`未命中 ${misses} 次`, `Misses: ${misses}`, `未命中 ${misses} 次`, `失敗 ${misses} 回`),
-          feedbackLabel(feedback),
+          t("touch.misses", { misses }),
+          feedbackLabel(t, feedback),
         ].filter(Boolean).join(" · ");
 
         return <>

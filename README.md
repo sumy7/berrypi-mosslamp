@@ -143,9 +143,9 @@ bun run start
 | `src/desktop/` | 桌面入口、主页、启动器和 Zustand 状态 |
 | `src/apps/` | 日历、系统监控、设置、触控和颜色测试 |
 | `src/ui/` | 应用共用的窗口、菜单和主题 |
-| `src/i18n/` | 语言切换和共用的本地化工具 |
+| `src/i18n/` | i18next 初始化、本地化工具和四种语言的翻译资源 |
 | `src/system/` | 系统指标和天气采集 |
 
 ## 天气数据
 
-系统读数在树莓派本机采集。天气功能把配置的经纬度作为查询参数发送到 Open-Meteo，并将天气代码转换为中文描述。天气数据由 Open-Meteo 提供，采用 CC BY 4.0。默认接入非商业 API。 [Open-Meteo](https://open-meteo.com/) · [CC BY 4.0 许可证](https://creativecommons.org/licenses/by/4.0/) · [许可与署名](https://open-meteo.com/en/licence) · [API 文档](https://open-meteo.com/en/docs)
+系统读数在树莓派本机采集。天气功能把配置的经纬度作为查询参数发送到 Open-Meteo，并按当前语言显示天气描述。天气数据由 Open-Meteo 提供，采用 CC BY 4.0。默认接入非商业 API。 [Open-Meteo](https://open-meteo.com/) · [CC BY 4.0 许可证](https://creativecommons.org/licenses/by/4.0/) · [许可与署名](https://open-meteo.com/en/licence) · [API 文档](https://open-meteo.com/en/docs)

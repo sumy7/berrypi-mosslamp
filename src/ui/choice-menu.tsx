@@ -1,6 +1,6 @@
 import { RGBA, type ScrollBoxRenderable } from "@opentui/core";
 import { useLayoutEffect, useRef, useState } from "react";
-import { tr } from "../i18n/index.ts";
+import { useTranslation } from "react-i18next";
 import { isBackKey, isSelectKey, useAppKeys, useTheme } from "./hooks.ts";
 import { Button, Label, position, press, ScrollList } from "./primitives.tsx";
 
@@ -20,6 +20,7 @@ const shade = RGBA.fromValues(0, 0, 0, 0.48);
 const rowHeight = 2;
 
 export function ChoiceMenu({ width, height, title, items, selected, select, cancel }: ChoiceMenuProps) {
+  const { t } = useTranslation();
   const colors = useTheme();
   const list = useRef<ScrollBoxRenderable>(null);
   const [focused, setFocused] = useState(Math.max(0, selected));
@@ -83,7 +84,7 @@ export function ChoiceMenu({ width, height, title, items, selected, select, canc
         </ScrollList>
         <Button x={0} y={titleHeight + listHeight} width={panelWidth} height={footerHeight}
           fill={colors.forest} fg={colors.chromeText} action={cancel}>
-          {tr("[Esc 取消]", "[Esc Cancel]", "[Esc 取消]", "[Esc キャンセル]")}
+          {t("common.cancelButton")}
         </Button>
       </box>
     </box>

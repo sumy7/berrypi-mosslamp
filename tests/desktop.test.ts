@@ -1,13 +1,18 @@
 import { expect, test } from "bun:test";
 import { testRender } from "@opentui/react/test-utils";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { act, createElement } from "react";
 import { App } from "../src/desktop/app.tsx";
+import { createI18n } from "../src/i18n/index.ts";
+import { loadPreferences } from "../src/preferences.ts";
 import { useDesktop } from "../src/desktop/store.ts";
 
-test("desktop routes keyboard and mouse input through React views and the exit dialog", async () => {
+async function renderDesktop(quit: () => void = () => {}) {
   const initial = useDesktop.getState();
-  let quits = 0;
-  const terminal = await testRender(createElement(App, { quit: () => { quits++; } }), {
+  const i18n = await createI18n(initial.preferences.locale);
+  const terminal = await testRender(createElement(App, { i18n, quit }), {
     width: 84, height: 25, useMouse: true, useKittyKeyboard: null, exitOnCtrlC: false,
   });
 
@@ -16,11 +21,25 @@ test("desktop routes keyboard and mouse input through React views and the exit d
     return terminal.captureCharFrame();
   }
 
-  async function key(name: string) {
-    await act(async () => { terminal.mockInput.pressKey(name); });
+  async function key(name: string, waitForSave = false) {
+    await act(async () => {
+      terminal.mockInput.pressKey(name);
+      if (waitForSave) await loadPreferences();
+    });
     return frame();
   }
 
+  async function dispose() {
+    await act(async () => { await terminal.dispose(); });
+    useDesktop.setState(initial, true);
+  }
+
+  return { terminal, i18n, frame, key, dispose };
+}
+
+test("desktop routes keyboard and mouse input through React views and the exit dialog", async () => {
+  let quits = 0;
+  const { terminal, frame, key, dispose } = await renderDesktop(() => { quits++; });
   try {
     expect(await frame()).toContain("苔灯 · Mosslamp");
     await act(async () => { await terminal.mockMouse.click(20, 23); });
@@ -65,7 +84,45 @@ test("desktop routes keyboard and mouse input through React views and the exit d
     await act(async () => { terminal.resize(36, 10); });
     expect(await frame()).toContain("[L 启动器]");
   } finally {
-    await act(async () => { await terminal.dispose(); });
-    useDesktop.setState(initial, true);
+    await dispose();
+  }
+});
+
+test("the language picker updates the mounted UI and saves the selected locale", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "mosslamp-language-"));
+  const previousPath = process.env.MOSSLAMP_PREFERENCES_PATH;
+  process.env.MOSSLAMP_PREFERENCES_PATH = join(directory, "preferences.json");
+  try {
+    const { i18n, frame, key, dispose } = await renderDesktop();
+    try {
+      await frame();
+      await key("l");
+      expect(await key("s")).toContain("语言");
+      await key("RETURN");
+      await key("END");
+      expect(await key("RETURN", true)).toContain("Language");
+      expect(i18n.resolvedLanguage).toBe("en");
+      expect((await loadPreferences()).locale).toBe("en");
+
+      await key("RETURN");
+      await key("HOME");
+      await key("ARROW_DOWN");
+      expect(await key("RETURN", true)).toContain("語言");
+      expect(i18n.resolvedLanguage).toBe("zh-TW");
+
+      await key("RETURN");
+      await key("ARROW_DOWN");
+      expect(await key("RETURN", true)).toContain("言語");
+      expect(i18n.resolvedLanguage).toBe("ja");
+      expect((await loadPreferences()).locale).toBe("ja");
+      expect(await key("b")).toContain("[L ランチャー]");
+      expect(await key("m")).toContain("カレンダー");
+    } finally {
+      await dispose();
+    }
+  } finally {
+    if (previousPath === undefined) delete process.env.MOSSLAMP_PREFERENCES_PATH;
+    else process.env.MOSSLAMP_PREFERENCES_PATH = previousPath;
+    await rm(directory, { recursive: true, force: true });
   }
 });

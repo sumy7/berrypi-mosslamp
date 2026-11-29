@@ -2,12 +2,14 @@ import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { createElement } from "react";
 import { flushTouchLog } from "../apps/touch-test.tsx";
+import { createI18n } from "../i18n/index.ts";
 import { loadPreferences } from "../preferences.ts";
 import { themePalette } from "../ui/theme.ts";
 import { App } from "./app.tsx";
 import { startDesktop } from "./store.ts";
 
 const preferences = await loadPreferences();
+const i18n = await createI18n(preferences.locale);
 const renderer = await createCliRenderer({
   backgroundColor: themePalette(preferences.theme).paper,
   consoleMode: "disabled",
@@ -36,4 +38,4 @@ async function quit() {
 
 process.once("SIGINT", quit);
 process.once("SIGTERM", quit);
-root.render(createElement(App, { quit }));
+root.render(createElement(App, { quit, i18n }));

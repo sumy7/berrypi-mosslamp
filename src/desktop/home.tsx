@@ -1,15 +1,16 @@
+import type { TFunction } from "i18next";
 import { memo } from "react";
+import { useTranslation } from "react-i18next";
 import { holidayCountdown, monthDays, type CalendarDate } from "../calendar.ts";
-import { holidayLabel, lunarLabels } from "../i18n/calendar.ts";
-import { getLocale, tr } from "../i18n/index.ts";
+import { englishMonthName, holidayLabel, lunarLabels } from "../i18n/calendar.ts";
+import { resolveLocale } from "../i18n/locales.ts";
 import { weatherLocationLabel } from "../i18n/weather.ts";
 import type { Status } from "../system/status.ts";
 import { useAppKeys, useTheme } from "../ui/hooks.ts";
 import { Button, Label, position, press } from "../ui/primitives.tsx";
-import { clockFace, clockParts, dateLines, secondsFace } from "./clock.ts";
+import { clockFace, clockParts, formatDateLine, secondsFace } from "./clock.ts";
 import { useDesktop } from "./store.ts";
 
-const englishMonth = new Intl.DateTimeFormat("en", { timeZone: "UTC", month: "short", year: "numeric" });
 const weatherAttribution = "https://open-meteo.com/en/licence";
 
 function number(value: number | null | undefined, suffix = "", decimals = 0) {
@@ -23,43 +24,44 @@ function speed(value: number | null | undefined) {
   return number(value / 1_000_000, "MB/s", 1);
 }
 
-function weatherCondition(code: number) {
-  if (code === 0) return tr("晴", "Clear", "晴", "晴れ");
-  if (code === 1) return tr("少云", "Mostly clear", "少雲", "おおむね晴れ");
-  if (code === 2) return tr("多云", "Partly cloudy", "多雲", "一部曇り");
-  if (code === 3) return tr("阴", "Overcast", "陰", "曇り");
-  if (code === 45 || code === 48) return tr("雾", "Fog", "霧", "霧");
-  if (code >= 95) return tr("雷雨", "Thunderstorms", "雷雨", "雷雨");
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return tr("雪", "Snow", "雪", "雪");
-  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return tr("雨", "Rain", "雨", "雨");
+function weatherCondition(t: TFunction, code: number) {
+  if (code === 0) return t("weather.conditions.clear");
+  if (code === 1) return t("weather.conditions.mostlyClear");
+  if (code === 2) return t("weather.conditions.partlyCloudy");
+  if (code === 3) return t("weather.conditions.overcast");
+  if (code === 45 || code === 48) return t("weather.conditions.fog");
+  if (code >= 95) return t("weather.conditions.thunderstorms");
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return t("weather.conditions.snow");
+  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return t("weather.conditions.rain");
   return "";
 }
 
-function networkName(status: Status | null) {
+function networkName(t: TFunction, status: Status | null) {
   if (!status) return "--";
   const { connected, kind } = status.network;
-  if (!connected) return tr("未连接", "Offline", "未連線", "未接続");
+  if (!connected) return t("home.network.offline");
   if (kind === "wifi") return "Wi-Fi";
-  return kind === "ethernet" ? tr("有线", "Ethernet", "有線", "有線") : tr("已连接", "Connected", "已連線", "接続済み");
+  return kind === "ethernet" ? t("home.network.ethernet") : t("home.network.connected");
 }
 
-function statusLine(status: Status | null, now: Date, samplingAvailable: boolean, polling: boolean) {
+function statusLine(t: TFunction, status: Status | null, now: Date, samplingAvailable: boolean, polling: boolean) {
   if (samplingAvailable && status && now.getTime() - Date.parse(status.sampledAt) <= 10_000) return "";
-  if (status) return tr("采集异常 · 保留上次读数", "Last readings shown", "資料擷取失敗 · 保留上次讀數", "取得エラー · 前回の値を表示");
+  if (status) return t("home.status.lastReadings");
   return polling
-    ? tr("正在读取状态", "Reading status", "正在讀取狀態", "状態を取得中")
-    : tr("状态数据不可用", "Status unavailable", "狀態資料無法取得", "状態を取得できません");
+    ? t("home.status.reading")
+    : t("home.status.unavailable");
 }
 
-function holidaySummary(today: CalendarDate) {
+function holidaySummary(t: TFunction, today: CalendarDate) {
   const next = holidayCountdown(today);
-  if (!next) return tr("暂无已公布假期", "No announced holiday", "暫無已公布的假期", "発表済みの連休はありません");
-  const name = holidayLabel(next.holiday.name);
-  if (next.days === 0) return tr(`${name}假期今日开始`, `${name} today`, `${name}假期今天開始`, `今日から${name}の連休`);
-  return tr(`距${name}假期 ${next.days} 天`, `${next.days}d to ${name}`, `距${name}假期還有 ${next.days} 天`, `${name}まであと${next.days}日`);
+  if (!next) return t("home.noHoliday");
+  const name = holidayLabel(t, next.holiday.name);
+  if (next.days === 0) return t("home.holidayToday", { name });
+  return t("home.holidayCountdown", { name, days: next.days });
 }
 
 const MiniCalendar = memo(function MiniCalendar({ x, y, width, height, summary }: { x: number; y: number; width: number; height: number; summary: string }) {
+  const { t, i18n } = useTranslation();
   const colors = useTheme();
   const today = useDesktop((state) => state.today);
   const monthOffset = useDesktop((state) => state.monthOffset);
@@ -77,8 +79,8 @@ const MiniCalendar = memo(function MiniCalendar({ x, y, width, height, summary }
   const weekStep = height >= 17 ? 2 : 1;
   const openMonth = () => openCalendar(monthOffset === 0 ? today : { year, month, day: 1 });
   const weekHeader = mondayFirst
-    ? tr("一 二 三 四 五 六 日", "Mo Tu We Th Fr Sa Su", "一 二 三 四 五 六 日", "月 火 水 木 金 土 日")
-    : tr("日 一 二 三 四 五 六", "Su Mo Tu We Th Fr Sa", "日 一 二 三 四 五 六", "日 月 火 水 木 金 土");
+    ? t("home.weekHeader.monday")
+    : t("home.weekHeader.sunday");
   const lastDateRow = 2 + Math.floor((firstWeekday + days - 1) / 7) * weekStep + weekStep - 1;
 
   return (
@@ -87,7 +89,7 @@ const MiniCalendar = memo(function MiniCalendar({ x, y, width, height, summary }
         <Button x={0} y={0} width={3} height={1} fill={colors.button} fg={colors.chromeText} action={() => moveMonth(-1)}>‹</Button>
         <Button x={contentWidth - 3} y={0} width={3} height={1} fill={colors.button} fg={colors.chromeText} action={() => moveMonth(1)}>›</Button>
         <Label x={3} width={contentWidth - 6} fg={colors.accent} align="center">
-          {tr(`${year}年 ${month}月`, englishMonth.format(monthStart), `${year}年 ${month}月`, `${year}年${month}月`)}
+          {t("home.monthLabel", { year, month, monthName: englishMonthName(month) })}
         </Label>
         <Label x={firstColumn} y={1} width={21} fg={colors.muted}>{weekHeader}</Label>
         {Array.from({ length: days }, (_, index) => {
@@ -104,11 +106,11 @@ const MiniCalendar = memo(function MiniCalendar({ x, y, width, height, summary }
           );
         })}
         {lastDateRow < contentHeight - 2 && <>
-          <Button x={0} y={contentHeight - 2} width={getLocale() === "en" ? 12 : 10} height={1} fill={colors.button} fg={colors.chromeText} action={openMonth}>
-            {tr("[M 日历]", "[M Calendar]", "[M 日曆]", "[M 暦]")}
+          <Button x={0} y={contentHeight - 2} width={i18n.resolvedLanguage === "en" ? 12 : 10} height={1} fill={colors.button} fg={colors.chromeText} action={openMonth}>
+            {t("home.calendarButton")}
           </Button>
           {monthOffset !== 0 && <Button x={contentWidth - 8} y={contentHeight - 2} width={8} height={1} fill={colors.button} fg={colors.chromeText} action={() => moveMonth("reset")}>
-            {tr("[0 本月]", "[0 Today]", "[0 本月]", "[0 今月]")}
+            {t("home.currentMonth")}
           </Button>}
         </>}
         <Label y={contentHeight - 1} width={contentWidth} fg={colors.accent} align="center">{summary}</Label>
@@ -118,6 +120,7 @@ const MiniCalendar = memo(function MiniCalendar({ x, y, width, height, summary }
 });
 
 function Footer({ width, height }: { width: number; height: number }) {
+  const { t } = useTranslation();
   const colors = useTheme();
   const show = useDesktop((state) => state.show);
   const refresh = useDesktop((state) => state.refresh);
@@ -125,22 +128,23 @@ function Footer({ width, height }: { width: number; height: number }) {
   return (
     <box {...position(0, height - 2, width, 2)} backgroundColor={colors.forest}>
       <Button x={1} y={0} width={segment - 2} height={2} fill={colors.button} fg={colors.chromeText} action={() => show("launcher")}>
-        {tr("[L 启动器]", "[L Launcher]", "[L 啟動器]", "[L ランチャー]")}
+        {t("home.launcherButton")}
       </Button>
       <Button x={segment + 1} y={0} width={width - segment - 2} height={2} fill={colors.button} fg={colors.chromeText} action={() => { void refresh(); }}>
-        {tr("[R 刷新]", "[R Refresh]", "[R 重新整理]", "[R 更新]")}
+        {t("common.refresh")}
       </Button>
     </box>
   );
 }
 
-function alerts(status: Status | null) {
-  if (status?.temperature.undervoltage) return tr("供电欠压", "Undervoltage", "供電欠壓", "電源電圧低下");
-  if (status?.temperature.throttled || status?.temperature.softLimit) return tr("温控生效", "Thermal throttling", "溫度限制生效中", "温度制限が作動中");
+function alerts(t: TFunction, status: Status | null) {
+  if (status?.temperature.undervoltage) return t("home.alerts.undervoltage");
+  if (status?.temperature.throttled || status?.temperature.softLimit) return t("home.alerts.thermalThrottling");
   return "";
 }
 
 export function Home({ width, height }: { width: number; height: number }) {
+  const { t, i18n } = useTranslation();
   const colors = useTheme();
   const show = useDesktop((state) => state.show);
   const openCalendar = useDesktop((state) => state.openCalendar);
@@ -164,25 +168,25 @@ export function Home({ width, height }: { width: number; height: number }) {
 
   const overview = width >= 52 && height >= 20;
   const rightWidth = Math.min(22, Math.floor(width / 2));
-  const { hour, minute, second, dayPeriod } = clockParts(now, getLocale(), preferences.clockFormat);
+  const locale = resolveLocale(i18n.resolvedLanguage);
+  const { hour, minute, second, dayPeriod } = clockParts(now, locale, preferences.clockFormat);
   const time = preferences.showSeconds ? `${hour}:${minute}:${second}` : `${hour}:${minute}`;
-  const date = dateLines(now);
-  const dateLabel = tr(`${date.month}月${date.day}日  ${date.weekday}`, date.english, `${date.month}月${date.day}日  ${date.traditionalWeekday}`, date.japanese);
-  const lunar = lunarLabels(today);
-  const lunarLabel = lunar ? tr(`农历${lunar.label}`, `Lunar: ${lunar.label}`, `農曆 ${lunar.label}`, `旧暦 ${lunar.label}`) : "";
-  const summary = holidaySummary(today);
+  const dateLabel = formatDateLine(now, locale, t);
+  const lunar = lunarLabels(t, locale, today);
+  const lunarLabel = lunar ? t("home.lunarDate", { date: lunar.label }) : "";
+  const summary = holidaySummary(t, today);
   const forecast = status?.weather;
   const weather = forecast
-    ? [weatherLocationLabel(forecast.location), weatherCondition(forecast.code), number(forecast.temperatureC, "°C", 1)].filter(Boolean).join(" · ")
-    : tr("天气暂不可用", "Weather unavailable", "天氣暫時無法取得", "天気を取得できません");
-  const cached = forecast?.stale ? tr("显示上次预报", "Cached forecast", "顯示上次預報", "前回の予報を表示") : "";
-  const ip = `IP ${status?.network.ipv4 ?? "--"} · ${networkName(status)}`;
+    ? [weatherLocationLabel(t, forecast.location), weatherCondition(t, forecast.code), number(forecast.temperatureC, "°C", 1)].filter(Boolean).join(" · ")
+    : t("weather.unavailable");
+  const cached = forecast?.stale ? t("weather.cachedForecast") : "";
+  const ip = `IP ${status?.network.ipv4 ?? "--"} · ${networkName(t, status)}`;
   const rates = `↑ ${speed(status?.network.txBytesPerSecond)}  ↓ ${speed(status?.network.rxBytesPerSecond)}`;
   const resources = [
     ["CPU", number(status?.cpu.percent, "%")],
-    [tr("内存", "RAM", "記憶體", "メモリ"), number(status?.memory.percent, "%")],
-    [tr("磁盘", "Disk", "磁碟", "ディスク"), number(status?.disk.percent, "%")],
-    [tr("温度", "Temp", "溫度", "温度"), number(status?.temperature.celsius, "°C", 1)],
+    [t("home.resources.memory"), number(status?.memory.percent, "%")],
+    [t("home.resources.disk"), number(status?.disk.percent, "%")],
+    [t("home.resources.temperature"), number(status?.temperature.celsius, "°C", 1)],
   ];
   const weatherLink = forecast ? weatherAttribution : undefined;
 
@@ -199,10 +203,10 @@ export function Home({ width, height }: { width: number; height: number }) {
     <>
       <box {...position(0, 0, width, 1)} backgroundColor={colors.forest}>
         <Label x={1} width={width - rightWidth - 1} fg={colors.chromeText}>
-          {tr("苔灯 · Mosslamp", "Mosslamp", "苔燈 · Mosslamp", "Mosslamp")}
+          {t("home.title")}
         </Label>
         <Label x={width - rightWidth} width={rightWidth - 1} fg={colors.chromeText} align="right">
-          {statusLine(status, now, samplingAvailable, polling)}
+          {statusLine(t, status, now, samplingAvailable, polling)}
         </Label>
       </box>
       {overview ? <>
@@ -228,7 +232,7 @@ export function Home({ width, height }: { width: number; height: number }) {
             </box>
           ))}
         </box>
-        <Label x={1} y={height - 3} width={width - 2} fg={colors.alert}>{alerts(status)}</Label>
+        <Label x={1} y={height - 3} width={width - 2} fg={colors.alert}>{alerts(t, status)}</Label>
       </> : <>
         {height >= 4 && <Button x={1} y={1} width={width - 2} height={1} fill={colors.button} fg={colors.chromeText} action={() => openCalendar()}>
           {summary}

@@ -1,32 +1,34 @@
-export const locales = ["zh-CN", "zh-TW", "ja", "en"] as const;
-export type Locale = (typeof locales)[number];
+import { createInstance } from "i18next";
+import { defaultLocale, locales, type Locale } from "./locales.ts";
+import en from "./locales/en.json";
+import ja from "./locales/ja.json";
+import zhCN from "./locales/zh-CN.json";
+import zhTW from "./locales/zh-TW.json";
 
-export const localeNames: Readonly<Record<Locale, string>> = {
-  "zh-CN": "简体中文",
-  "zh-TW": "繁體中文",
-  ja: "日本語",
-  en: "English",
+const resources: Record<Locale, { translation: typeof zhCN }> = {
+  "zh-CN": { translation: zhCN },
+  "zh-TW": { translation: zhTW },
+  ja: { translation: ja },
+  en: { translation: en },
 };
 
-let locale: Locale = "zh-CN";
-
-export function isLocale(value: unknown): value is Locale {
-  return locales.some((entry) => entry === value);
-}
-
-export function setLocale(next: Locale): void {
-  locale = next;
-}
-
-export function getLocale(): Locale {
-  return locale;
-}
-
-export function tr(simplified: string, english: string, traditional: string, japanese: string): string {
-  switch (locale) {
-    case "zh-CN": return simplified;
-    case "en": return english;
-    case "zh-TW": return traditional;
-    case "ja": return japanese;
+declare module "i18next" {
+  interface CustomTypeOptions {
+    defaultNS: "translation";
+    resources: { translation: typeof zhCN };
+    strictKeyChecks: true;
   }
+}
+
+export async function createI18n(locale: Locale) {
+  const i18n = createInstance();
+  await i18n.init({
+    lng: locale,
+    supportedLngs: locales,
+    fallbackLng: defaultLocale,
+    load: "currentOnly",
+    resources,
+    interpolation: { escapeValue: false },
+  });
+  return i18n;
 }

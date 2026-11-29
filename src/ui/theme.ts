@@ -19,13 +19,13 @@ export type ThemePalette = {
   subtleActive: string;
 };
 
-type Theme = { id: ThemeId; name: string; palette: ThemePalette };
+type Theme = { id: ThemeId; palette: ThemePalette };
 
 // The six SystemPi themes preserve representative RGB equivalents of its indexed colors.
 // Surface, text, and selection roles are adapted for Mosslamp's application screens.
 export const themes: readonly Theme[] = [
   {
-    id: "paper", name: "纸白", palette: {
+    id: "paper", palette: {
       paper: "#F1F0E2", panel: "#FCFBF0", forest: "#153A2A", button: "#20553C",
       ink: "#162D23", muted: "#4E6254", line: "#799480", accent: "#116940",
       active: "#176341", marker: "#DBECDA", alert: "#903518", track: "#C7D8C5",
@@ -33,7 +33,7 @@ export const themes: readonly Theme[] = [
     },
   },
   {
-    id: "moss", name: "苔绿", palette: {
+    id: "moss", palette: {
       paper: "#101C15", panel: "#17271C", forest: "#233C2B", button: "#2D4B36",
       ink: "#E3F0E1", muted: "#A9C3A8", line: "#55735A", accent: "#A3D995",
       active: "#91C988", marker: "#253D2C", alert: "#FFC28B", track: "#26402E",
@@ -41,7 +41,7 @@ export const themes: readonly Theme[] = [
     },
   },
   {
-    id: "matrix", name: "Matrix", palette: {
+    id: "matrix", palette: {
       paper: "#090F0A", panel: "#101A12", forest: "#10361A", button: "#164B25",
       ink: "#CAFFCA", muted: "#9AD49A", line: "#568659", accent: "#00FF00",
       active: "#87FF00", marker: "#173921", alert: "#FFC879", track: "#224729",
@@ -49,7 +49,7 @@ export const themes: readonly Theme[] = [
     },
   },
   {
-    id: "amber", name: "Amber", palette: {
+    id: "amber", palette: {
       paper: "#21160E", panel: "#2C1F13", forest: "#4F3017", button: "#684020",
       ink: "#FFFFD7", muted: "#D7AF87", line: "#9C6D41", accent: "#FFAF00",
       active: "#FFD700", marker: "#51351D", alert: "#FF9684", track: "#56381E",
@@ -57,7 +57,7 @@ export const themes: readonly Theme[] = [
     },
   },
   {
-    id: "ocean", name: "Ocean", palette: {
+    id: "ocean", palette: {
       paper: "#102336", panel: "#132D42", forest: "#17405A", button: "#20516B",
       ink: "#DAF5FF", muted: "#87D7FF", line: "#5F92B6", accent: "#00FFFF",
       active: "#5FFFD7", marker: "#21465D", alert: "#FFC58D", track: "#24465D",
@@ -65,7 +65,7 @@ export const themes: readonly Theme[] = [
     },
   },
   {
-    id: "raspberrypi", name: "Raspberry Pi", palette: {
+    id: "raspberrypi", palette: {
       paper: "#29212A", panel: "#352833", forest: "#532443", button: "#9A164E",
       ink: "#FFE9F1", muted: "#DDB1C4", line: "#D7005F", accent: "#FF8FB1",
       active: "#5FD700", marker: "#572C43", alert: "#FFC189", track: "#522B45",
@@ -73,7 +73,7 @@ export const themes: readonly Theme[] = [
     },
   },
   {
-    id: "synthwave", name: "Synthwave", palette: {
+    id: "synthwave", palette: {
       paper: "#261634", panel: "#322045", forest: "#48205D", button: "#632A76",
       ink: "#FFE9FF", muted: "#E5B8EE", line: "#A659BD", accent: "#AF87FF",
       active: "#FF00FF", marker: "#422956", alert: "#FFC482", track: "#4E2F63",
@@ -81,7 +81,7 @@ export const themes: readonly Theme[] = [
     },
   },
   {
-    id: "ice", name: "Ice", palette: {
+    id: "ice", palette: {
       paper: "#172635", panel: "#203246", forest: "#223E5B", button: "#305273",
       ink: "#EDF7FF", muted: "#B4CBDD", line: "#718DBB", accent: "#5FFFFF",
       active: "#87AFFF", marker: "#2C435C", alert: "#FFC8AA", track: "#354F6A",

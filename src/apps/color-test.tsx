@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useDesktop } from "../desktop/store.ts";
-import { tr } from "../i18n/index.ts";
+import { useTranslation } from "react-i18next";
 import { isBackKey, isSelectKey, useAppKeys, useTheme } from "../ui/hooks.ts";
 import { Label, position, press } from "../ui/primitives.tsx";
 import { EnlargeTerminal, Window } from "../ui/window.tsx";
@@ -43,6 +43,7 @@ function markerColor(hex: string): string {
 }
 
 export function ColorTest({ width, height }: { width: number; height: number }) {
+  const { t } = useTranslation();
   const colors = useTheme();
   const show = useDesktop((state) => state.show);
   const [selected, setSelected] = useState(0);
@@ -93,11 +94,11 @@ export function ColorTest({ width, height }: { width: number; height: number }) 
   }
 
   const hint = width >= 40
-    ? tr("点色块全屏 · 再点返回", "Tap to fill · tap to return", "點選色塊全螢幕 · 再點返回", "色をタップして全画面表示 · 再タップで戻る")
-    : tr("点色块全屏", "Tap a swatch", "點選色塊全螢幕", "色をタップして全画面表示");
+    ? t("colorTest.fullHint")
+    : t("colorTest.shortHint");
 
   return (
-    <Window width={width} height={height} title={tr("颜色测试", "Color Test", "色彩測試", "色表示テスト")}
+    <Window width={width} height={height} title={t("common.colorTest")}
       status={keyboardFocus ? swatches[selected] : hint} back={back} menuRows={menuRows}>
       {() => !tiles.length ? <EnlargeTerminal width={width} /> : tiles.map((tile) => {
         const hex = swatches[tile.index];

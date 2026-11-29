@@ -1,37 +1,38 @@
 import { useState } from "react";
-import { tr } from "../i18n/index.ts";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { ChoiceMenu } from "../ui/choice-menu.tsx";
 import { isBackKey, isSelectKey, useAppKeys, useTheme } from "../ui/hooks.ts";
 import { Label, position, press } from "../ui/primitives.tsx";
 import { EnlargeTerminal, Window } from "../ui/window.tsx";
 import { useDesktop } from "./store.ts";
 
-function launcherApps() {
+function launcherApps(t: TFunction) {
   return [
     {
       id: "system", shortcut: "d",
-      title: tr("系统监控", "System Dashboard", "系統監控", "システム監視"),
-      description: tr("CPU、内存、存储和网络", "CPU, memory, disk and network", "CPU、記憶體、儲存與網路", "CPU・メモリ・ストレージ・ネットワーク"),
+      title: t("common.systemDashboard"),
+      description: t("launcher.apps.system"),
     },
     {
-      id: "touch", shortcut: "t", title: tr("触控测试", "Touch Test", "觸控測試", "タッチテスト"),
-      description: tr("五点落点检测", "Five-point touch test", "五點觸控檢測", "5か所のタッチ位置を測定"),
+      id: "touch", shortcut: "t", title: t("launcher.touchTest"),
+      description: t("launcher.apps.touch"),
     },
     {
-      id: "colors", shortcut: "c", title: tr("颜色测试", "Color Test", "色彩測試", "色表示テスト"),
-      description: tr("调色盘和全屏纯色", "Palette and full-screen swatches", "調色盤和全螢幕純色", "カラーパレットと全画面の単色表示"),
+      id: "colors", shortcut: "c", title: t("common.colorTest"),
+      description: t("launcher.apps.colors"),
     },
     {
-      id: "settings", shortcut: "s", title: tr("设置", "Settings", "設定", "設定"),
-      description: tr("主题、时钟和天气", "Language, themes and preferences", "主題、時鐘和天氣", "テーマ・時計・天気"),
+      id: "settings", shortcut: "s", title: t("common.settings"),
+      description: t("launcher.apps.settings"),
     },
     {
-      id: "calendar", shortcut: "m", title: tr("日历", "Calendar", "日曆", "カレンダー"),
-      description: tr("农历、节假日和年度进度", "Lunar dates and holidays", "農曆、節假日和年度進度", "旧暦・休日・年の経過"),
+      id: "calendar", shortcut: "m", title: t("common.calendar"),
+      description: t("launcher.apps.calendar"),
     },
     {
-      id: "desktop", shortcut: "q", title: tr("回到桌面", "Exit to Desktop", "回到桌面", "デスクトップに戻る"),
-      description: tr("关闭苔灯全屏", "Close Mosslamp", "關閉苔燈全螢幕", "Mosslampを終了"),
+      id: "desktop", shortcut: "q", title: t("launcher.exit"),
+      description: t("launcher.apps.exit"),
     },
   ] as const;
 }
@@ -60,13 +61,14 @@ function cardLayout(count: number, columns: number, bodyHeight: number) {
 }
 
 export function Launcher({ width, height, quit }: { width: number; height: number; quit: () => void }) {
+  const { t } = useTranslation();
   const colors = useTheme();
   const show = useDesktop((state) => state.show);
   const openCalendar = useDesktop((state) => state.openCalendar);
   const selected = useDesktop((state) => state.launcherSelection);
   const selectLauncher = useDesktop((state) => state.selectLauncher);
   const [confirmExit, setConfirmExit] = useState(false);
-  const apps = launcherApps();
+  const apps = launcherApps(t);
   const compact = width < 34 || height < 10;
   const cards = compact ? [] : cardLayout(apps.length, width, height - (height < 16 ? 2 : 3));
   const back = () => show("home");
@@ -114,10 +116,10 @@ export function Launcher({ width, height, quit }: { width: number; height: numbe
   });
 
   return (
-    <Window width={width} height={height} title={tr("启动器", "Launcher", "啟動器", "ランチャー")} back={back}
+    <Window width={width} height={height} title={t("launcher.title")} back={back}
       overlay={confirmExit && <ChoiceMenu width={width} height={height}
-        title={tr("关闭苔灯并回到桌面？", "Close Mosslamp and exit?", "關閉苔燈並回到桌面？", "デスクトップに戻りますか？")}
-        items={[{ label: tr("取消", "Cancel", "取消", "キャンセル") }, { label: apps[5].title }]}
+        title={t("launcher.confirmExit")}
+        items={[{ label: t("common.cancel") }, { label: apps[5].title }]}
         selected={0} cancel={() => setConfirmExit(false)} select={(index) => {
           setConfirmExit(false);
           if (index === 1) quit();

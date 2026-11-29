@@ -1,7 +1,8 @@
 import type { ScrollBoxRenderable } from "@opentui/core";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useDesktop } from "../desktop/store.ts";
-import { tr } from "../i18n/index.ts";
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import type { Status } from "../system/status.ts";
 import type { SystemTelemetry } from "../system/system-telemetry.ts";
 import { isBackKey, useAppKeys, useTheme } from "../ui/hooks.ts";
@@ -66,19 +67,19 @@ function bytes(value: number | null | undefined, rate = false): string {
   return next.toFixed(exponent === 0 ? 0 : 1) + " " + units[exponent];
 }
 
-function uptime(value: number | null | undefined): string {
+function uptime(t: TFunction, value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value) || value < 0) return unknown;
   const minutes = Math.floor(value / 60);
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor(minutes / 60) % 24;
-  return [days > 0 ? `${days}${tr("天", "d", "天", "日")}` : "", hours > 0 || days > 0 ? `${hours}${tr("小时", "h", "小時", "時間")}` : "", `${minutes % 60}${tr("分钟", "m", "分鐘", "分")}`].filter(Boolean).join(" ");
+  return [days > 0 ? `${days}${t("system.units.days")}` : "", hours > 0 || days > 0 ? `${hours}${t("system.units.hours")}` : "", `${minutes % 60}${t("system.units.minutes")}`].filter(Boolean).join(" ");
 }
 
 function flag(value: boolean | null | undefined, yes: string, no: string): string {
   return value == null ? unknown : value ? yes : no;
 }
 
-function rowsFor(tab: number, width: number, status: Status | null, extra: SystemTelemetry | null): Row[] {
+function rowsFor(t: TFunction, tab: number, width: number, status: Status | null, extra: SystemTelemetry | null): Row[] {
   const rows: Row[] = [];
   const labelWidth = width >= 45 ? 15 : 12;
   const valueWidth = width - labelWidth;
@@ -103,97 +104,97 @@ function rowsFor(tab: number, width: number, status: Status | null, extra: Syste
   };
   const thermal = (separate = false) => {
     const data = status?.temperature;
-    if (separate) title(tr("温度与健康", "Temperature and health", "溫度與健康狀態", "温度と動作状態"));
-    item(tr("核心温度", "Core temp", "核心溫度", "コア温度"), number(data?.celsius, "°C", 1));
-    item(tr("供电", "Power", "供電", "電源"), flag(data?.undervoltage, tr("检测到欠压", "Undervoltage", "偵測到欠壓", "低電圧を検出"), tr("正常", "Normal", "正常", "正常")), data?.undervoltage ? "warning" : "plain");
-    item(tr("降频", "Throttling", "降頻", "周波数制限"), flag(data?.throttled, tr("已降频", "Throttled", "已降頻", "制限中"), tr("未触发", "Inactive", "未觸發", "未作動")), data?.throttled ? "warning" : "plain");
-    item(tr("软温控", "Soft limit", "軟體溫度限制", "ソフト温度制限"), flag(data?.softLimit, tr("生效", "Active", "生效中", "作動中"), tr("未触发", "Inactive", "未觸發", "未作動")), data?.softLimit ? "warning" : "plain");
+    if (separate) title(t("system.thermalHealth"));
+    item(t("system.coreTemperature"), number(data?.celsius, "°C", 1));
+    item(t("system.power"), flag(data?.undervoltage, t("system.undervoltage"), t("system.normal")), data?.undervoltage ? "warning" : "plain");
+    item(t("system.throttling"), flag(data?.throttled, t("system.throttled"), t("system.inactive")), data?.throttled ? "warning" : "plain");
+    item(t("system.softLimit"), flag(data?.softLimit, t("system.active"), t("system.inactive")), data?.softLimit ? "warning" : "plain");
   };
   const net = () => {
-    item(tr("当前接口", "Active iface", "目前介面", "使用中のIF"), status?.network.interface);
-    item(tr("局域网 IP", "Local IP", "區域網路 IP", "ローカルIP"), status?.network.ipv4);
-    item(tr("上行", "Upload", "上行", "送信"), bytes(status?.network.txBytesPerSecond, true));
-    item(tr("下行", "Download", "下行", "受信"), bytes(status?.network.rxBytesPerSecond, true));
+    item(t("system.activeInterface"), status?.network.interface);
+    item(t("system.localIp"), status?.network.ipv4);
+    item(t("system.upload"), bytes(status?.network.txBytesPerSecond, true));
+    item(t("system.download"), bytes(status?.network.rxBytesPerSecond, true));
   };
 
   if (tab === 0) {
-    title(tr("设备", "Device", "裝置", "デバイス"));
-    item(tr("型号", "Model", "型號", "モデル"), extra?.identity.model);
-    item(tr("运行时间", "Uptime", "執行時間", "稼働時間"), uptime(extra?.identity.uptimeSeconds));
-    item(tr("系统", "OS", "系統", "OS"), extra?.identity.os);
+    title(t("system.device"));
+    item(t("system.model"), extra?.identity.model);
+    item(t("system.uptime"), uptime(t, extra?.identity.uptimeSeconds));
+    item(t("system.os"), extra?.identity.os);
     gap();
-    title(tr("系统负载", "System load", "系統負載", "システム負荷"));
+    title(t("system.load"));
     meter("CPU", status?.cpu.percent);
-    meter(tr("内存", "Memory", "記憶體", "メモリ"), status?.memory.percent);
-    meter(tr("存储", "Storage", "儲存空間", "ストレージ"), status?.disk.percent);
+    meter(t("system.memory"), status?.memory.percent);
+    meter(t("system.storage"), status?.disk.percent);
     gap();
     thermal(true);
     gap();
-    title(tr("网络", "Network", "網路", "ネットワーク"));
+    title(t("system.network"));
     net();
   } else if (tab === 1) {
-    title(tr("处理器", "Processor", "處理器", "プロセッサー"));
-    meter(tr("总利用率", "Total usage", "總使用率", "全体使用率"), status?.cpu.percent);
-    item(tr("当前频率", "Frequency", "目前頻率", "現在の周波数"), number(status?.cpu.frequencyMHz, " MHz"));
-    item(tr("最低频率", "Min frequency", "最低頻率", "最低周波数"), number(extra?.cpu.minMHz, " MHz"));
-    item(tr("最高频率", "Max frequency", "最高頻率", "最高周波数"), number(extra?.cpu.maxMHz, " MHz"));
-    item(tr("调速策略", "Governor", "頻率調整策略", "ガバナー"), extra?.cpu.governor);
-    item(tr("架构", "Architecture", "架構", "アーキテクチャ"), extra?.identity.architecture);
-    item(tr("内核", "Kernel", "核心", "カーネル"), extra?.identity.kernel);
+    title(t("system.processor"));
+    meter(t("system.totalUsage"), status?.cpu.percent);
+    item(t("system.frequency"), number(status?.cpu.frequencyMHz, " MHz"));
+    item(t("system.minFrequency"), number(extra?.cpu.minMHz, " MHz"));
+    item(t("system.maxFrequency"), number(extra?.cpu.maxMHz, " MHz"));
+    item(t("system.governor"), extra?.cpu.governor);
+    item(t("system.architecture"), extra?.identity.architecture);
+    item(t("system.kernel"), extra?.identity.kernel);
     gap();
-    title(tr("负载均值", "Load average", "平均負載", "平均負荷"));
-    item(tr("1 分钟", "1 min", "1 分鐘", "1分"), number(extra?.cpu.loadAverage[0], "", 2));
-    item(tr("5 分钟", "5 min", "5 分鐘", "5分"), number(extra?.cpu.loadAverage[1], "", 2));
-    item(tr("15 分钟", "15 min", "15 分鐘", "15分"), number(extra?.cpu.loadAverage[2], "", 2));
+    title(t("system.loadAverage"));
+    item(t("system.loadOneMinute"), number(extra?.cpu.loadAverage[0], "", 2));
+    item(t("system.loadFiveMinutes"), number(extra?.cpu.loadAverage[1], "", 2));
+    item(t("system.loadFifteenMinutes"), number(extra?.cpu.loadAverage[2], "", 2));
     gap();
-    title(tr("每核心利用率", "Usage per core", "各核心使用率", "コア別使用率"));
+    title(t("system.usagePerCore"));
     if (extra?.cpu.perCore.length) {
       for (const core of extra.cpu.perCore) meter(core.id.toUpperCase(), core.percent);
-    } else item(tr("核心", "Core", "核心", "コア"), unknown);
+    } else item(t("system.core"), unknown);
     gap();
     thermal(true);
     gap();
-    item(tr("运行时间", "Uptime", "執行時間", "稼働時間"), uptime(extra?.identity.uptimeSeconds));
+    item(t("system.uptime"), uptime(t, extra?.identity.uptimeSeconds));
   } else if (tab === 2) {
-    title(tr("物理内存", "Physical memory", "實體記憶體", "物理メモリ"));
-    meter(tr("使用率", "Usage", "使用率", "使用率"), status?.memory.percent);
-    item(tr("已用", "Used", "已用", "使用済み"), bytes(status?.memory.usedBytes));
-    item(tr("可用", "Available", "可用", "利用可能"), bytes(extra?.memory.availableBytes));
-    item(tr("总量", "Total", "總量", "合計"), bytes(status?.memory.totalBytes));
-    item(tr("缓存", "Cached", "快取", "キャッシュ"), bytes(extra?.memory.cachedBytes));
+    title(t("system.physicalMemory"));
+    meter(t("system.usage"), status?.memory.percent);
+    item(t("system.used"), bytes(status?.memory.usedBytes));
+    item(t("system.available"), bytes(extra?.memory.availableBytes));
+    item(t("system.total"), bytes(status?.memory.totalBytes));
+    item(t("system.cached"), bytes(extra?.memory.cachedBytes));
     gap();
-    title(tr("交换分区", "Swap", "交換空間", "スワップ"));
+    title(t("system.swap"));
     const swap = extra?.memory;
     const canMeasure = swap?.swapUsedBytes != null && swap.swapTotalBytes != null && swap.swapTotalBytes > 0;
-    meter(tr("使用率", "Usage", "使用率", "使用率"), canMeasure ? swap.swapUsedBytes! / swap.swapTotalBytes! * 100 : null);
-    item(tr("已用", "Used", "已用", "使用済み"), bytes(swap?.swapUsedBytes));
-    item(tr("总量", "Total", "總量", "合計"), bytes(swap?.swapTotalBytes));
+    meter(t("system.usage"), canMeasure ? swap.swapUsedBytes! / swap.swapTotalBytes! * 100 : null);
+    item(t("system.used"), bytes(swap?.swapUsedBytes));
+    item(t("system.total"), bytes(swap?.swapTotalBytes));
   } else if (tab === 3) {
-    title(tr("根文件系统", "Root filesystem", "根檔案系統", "ルートファイルシステム"));
-    meter(tr("使用率", "Usage", "使用率", "使用率"), status?.disk.percent);
-    item(tr("设备", "Device", "裝置", "デバイス"), extra?.storage.source);
-    item(tr("格式", "Filesystem", "格式", "ファイル形式"), extra?.storage.filesystem);
-    item(tr("挂载点", "Mount point", "掛載點", "マウント先"), "/");
-    item(tr("可用", "Available", "可用", "利用可能"), bytes(status?.disk.availableBytes));
-    item(tr("总量", "Total", "總量", "合計"), bytes(status?.disk.totalBytes));
+    title(t("system.rootFilesystem"));
+    meter(t("system.usage"), status?.disk.percent);
+    item(t("system.device"), extra?.storage.source);
+    item(t("system.filesystem"), extra?.storage.filesystem);
+    item(t("system.mountPoint"), "/");
+    item(t("system.available"), bytes(status?.disk.availableBytes));
+    item(t("system.total"), bytes(status?.disk.totalBytes));
     gap();
-    title(tr("磁盘吞吐", "Disk throughput", "磁碟傳輸速率", "ディスク転送速度"));
-    item(tr("读取", "Read", "讀取", "読み込み"), bytes(extra?.storage.readBytesPerSecond, true));
-    item(tr("写入", "Write", "寫入", "書き込み"), bytes(extra?.storage.writeBytesPerSecond, true));
+    title(t("system.diskThroughput"));
+    item(t("system.read"), bytes(extra?.storage.readBytesPerSecond, true));
+    item(t("system.write"), bytes(extra?.storage.writeBytesPerSecond, true));
   } else {
-    title(tr("当前连接", "Current connection", "目前連線", "現在の接続"));
+    title(t("system.currentConnection"));
     net();
-    item(tr("默认网关", "Gateway", "預設閘道", "ゲートウェイ"), extra?.network.gateway);
-    item(tr("主机名", "Hostname", "主機名稱", "ホスト名"), extra?.identity.hostname);
+    item(t("system.gateway"), extra?.network.gateway);
+    item(t("system.hostname"), extra?.identity.hostname);
     gap();
-    title(tr("网络接口", "Network interfaces", "網路介面", "ネットワークIF"));
-    if (!extra?.network.interfaces.length) item(tr("接口", "Interface", "介面", "インターフェース"), unknown);
+    title(t("system.interfaces"));
+    if (!extra?.network.interfaces.length) item(t("system.interface"), unknown);
     for (const link of extra?.network.interfaces ?? []) {
       title(clean(link.name));
       item("IPv4", link.ipv4.join("  ") || unknown);
       item("IPv6", link.ipv6.join("  ") || unknown);
-      item(tr("接收累计", "Total RX", "累計接收", "受信合計"), bytes(link.rxBytes));
-      item(tr("发送累计", "Total TX", "累計傳送", "送信合計"), bytes(link.txBytes));
+      item(t("system.totalRx"), bytes(link.rxBytes));
+      item(t("system.totalTx"), bytes(link.txBytes));
       gap();
     }
   }
@@ -203,6 +204,7 @@ function rowsFor(tab: number, width: number, status: Status | null, extra: Syste
 const rowColor = { plain: "ink", caption: "accent", meter: "active", warning: "alert" } as const;
 
 export function SystemDashboard({ width, height }: { width: number; height: number }) {
+  const { t } = useTranslation();
   const colors = useTheme();
   const status = useDesktop((state) => state.status);
   const telemetry = useDesktop((state) => state.telemetry);
@@ -245,22 +247,22 @@ export function SystemDashboard({ width, height }: { width: number; height: numb
   });
 
   const labels = [
-    tr("1 总览", compact ? "1 Info" : "1 Overview", "1 總覽", "1 概要"),
+    compact ? t("system.tabs.overviewCompact") : t("system.tabs.overview"),
     "2 CPU",
-    tr("3 内存", compact ? "3 RAM" : "3 Memory", "3 記憶體", "3 メモリ"),
-    tr("4 存储", compact ? "4 Disk" : "4 Storage", "4 儲存", "4 ディスク"),
-    tr("5 网络", compact ? "5 Net" : "5 Network", "5 網路", "5 ネット"),
+    compact ? t("system.tabs.memoryCompact") : t("system.tabs.memory"),
+    compact ? t("system.tabs.storageCompact") : t("system.tabs.storage"),
+    compact ? t("system.tabs.networkCompact") : t("system.tabs.network"),
   ];
   const tabs = labels.map((label, index) => ({
     label: width < 30 ? label.replace(" ", "") : label,
     action: () => changeTab(index),
   }));
-  const rows = hasRoom ? rowsFor(tab, width - 2 - barWidth, status, telemetry) : [];
+  const rows = hasRoom ? rowsFor(t, tab, width - 2 - barWidth, status, telemetry) : [];
 
   return (
-    <Window width={width} height={height} title={tr("系统监控", "System Dashboard", "系統監控", "システム監視")}
+    <Window width={width} height={height} title={t("common.systemDashboard")}
       tabs={tabs} activeTab={tab} back={back}
-      menu={[{ label: tr("[R 刷新]", "[R Refresh]", "[R 重新整理]", "[R 更新]"), action: refreshNow }]}>
+      menu={[{ label: t("common.refresh"), action: refreshNow }]}>
       {({ height: bodyHeight }) => hasRoom && (
         <ScrollList key={tab} ref={scroll} {...position(0, 0, width, bodyHeight)} backgroundColor={colors.panel}
           barWidth={barWidth} track={colors.track} thumb={colors.active} gutter={1}>

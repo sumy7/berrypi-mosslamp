@@ -1,7 +1,8 @@
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { useDesktop } from "../desktop/store.ts";
-import { localeNames, locales, tr } from "../i18n/index.ts";
-import { weatherLocationLabel } from "../i18n/weather.ts";
+import { localeNames, locales } from "../i18n/locales.ts";
 import { weatherCities, type Preferences } from "../preferences.ts";
 import { ChoiceMenu, type ChoiceItem } from "../ui/choice-menu.tsx";
 import { isBackKey, isSelectKey, useAppKeys, useTheme } from "../ui/hooks.ts";
@@ -26,37 +27,36 @@ function choice<K extends keyof Preferences>(field: K, label: string,
   };
 }
 
-function settingsFor(tab: number): Setting[] {
+function settingsFor(t: TFunction, tab: number): Setting[] {
   if (tab === 0) return [
-    choice("locale", tr("语言", "Language", "語言", "言語"),
+    choice("locale", t("settings.language"),
       locales.map((value) => ({ value, label: localeNames[value] }))),
-    choice("theme", tr("主题", "Theme", "主題", "テーマ"), themes.map(({ id, name, palette }) => ({
+    choice("theme", t("settings.theme"), themes.map(({ id, palette }) => ({
       value: id,
-      label: tr(name, id === "paper" ? "Paper white" : id === "moss" ? "Moss green" : name, id === "paper" ? "紙白" : id === "moss" ? "苔綠" : name, id === "paper" ? "紙の白" : id === "moss" ? "苔の緑" : name),
+      label: t(`settings.themes.${id}`),
       swatches: [palette.paper, palette.forest, palette.button, palette.accent, palette.active],
     }))),
   ];
   if (tab === 1) return [
-    choice("clockFormat", tr("时制", "Clock format", "時間格式", "時刻形式"), [
-      { value: "24h", label: tr("24 小时", "24-hour", "24 小時", "24時間") }, { value: "12h", label: tr("12 小时", "12-hour", "12 小時", "12時間") },
+    choice("clockFormat", t("settings.clockFormat"), [
+      { value: "24h", label: t("settings.clock24") }, { value: "12h", label: t("settings.clock12") },
     ]),
-    { kind: "toggle", field: "showSeconds", label: tr("显示秒数", "Show seconds", "顯示秒數", "秒を表示") },
-    choice("weekStart", tr("一周起始日", "Week starts on", "每週起始日", "週の開始曜日"), [
-      { value: "sunday", label: tr("星期日", "Sunday", "星期日", "日曜日") }, { value: "monday", label: tr("星期一", "Monday", "星期一", "月曜日") },
+    { kind: "toggle", field: "showSeconds", label: t("settings.showSeconds") },
+    choice("weekStart", t("settings.weekStart"), [
+      { value: "sunday", label: t("settings.sunday") }, { value: "monday", label: t("settings.monday") },
     ]),
   ];
   return [
-    { kind: "toggle", field: "showWeather", label: tr("显示天气", "Show weather", "顯示天氣", "天気を表示") },
-    choice("weatherCity", tr("天气城市", "Weather city", "天氣城市", "天気の表示地域"), weatherCities.map(({ id, label }) => ({
+    { kind: "toggle", field: "showWeather", label: t("settings.showWeather") },
+    choice("weatherCity", t("settings.weatherCity"), weatherCities.map(({ id }) => ({
       value: id,
-      label: id === "system"
-        ? tr(label, "System location", "系統設定", "システム設定")
-        : weatherLocationLabel(label),
+      label: t(`weather.locations.${id}`),
     }))),
   ];
 }
 
 export function SettingsApp({ width, height }: { width: number; height: number }) {
+  const { t } = useTranslation();
   const preferences = useDesktop((state) => state.preferences);
   const update = useDesktop((state) => state.updatePreferences);
   const preferencesStatus = useDesktop((state) => state.preferencesStatus);
@@ -66,8 +66,9 @@ export function SettingsApp({ width, height }: { width: number; height: number }
   const [focused, setFocused] = useState(() => Array<number>(tabCount).fill(0));
   const [modalIndex, setModalIndex] = useState<number | null>(null);
   const compact = width < 28 || height < 9;
-  const settings = compact ? [] : settingsFor(tab);
-  const modal = modalIndex === null ? undefined : settingsFor(tab)[modalIndex];
+  const options = settingsFor(t, tab);
+  const settings = compact ? [] : options;
+  const modal = modalIndex === null ? undefined : options[modalIndex];
   const back = () => show("home");
 
   function moveFocus(index: number) {
@@ -102,17 +103,17 @@ export function SettingsApp({ width, height }: { width: number; height: number }
 
   const status = {
     idle: "",
-    saving: tr("正在保存", "Saving", "正在保存", "保存中"),
-    saved: tr("已保存", "Saved", "已保存", "保存しました"),
-    error: tr("设置保存失败", "Could not save settings", "儲存設定失敗", "設定を保存できませんでした"),
+    saving: t("settings.status.saving"),
+    saved: t("settings.status.saved"),
+    error: t("settings.status.error"),
   }[preferencesStatus];
-  const tabs = compact ? [] : [tr("1 外观", "1 Appearance", "1 外观", "1 外観"), tr("2 时钟", "2 Clock", "2 時鐘", "2 時計"), tr("3 天气", "3 Weather", "3 天氣", "3 天気")]
+  const tabs = compact ? [] : [t("settings.tabs.appearance"), t("settings.tabs.clock"), t("settings.tabs.weather")]
     .map((label, index) => ({ label, action: () => setTab(index) }));
   const rowHeight = height < 16 ? 2 : 3;
   const closeModal = () => setModalIndex(null);
 
   return (
-    <Window width={width} height={height} title={tr("设置", "Settings", "設定", "設定")}
+    <Window width={width} height={height} title={t("common.settings")}
       status={status} tabs={tabs} activeTab={tab} back={back}
       overlay={modal?.kind === "choice" && <ChoiceMenu width={width} height={height} title={modal.label}
         items={modal.choices} selected={modal.selected(preferences)} cancel={closeModal}
@@ -130,7 +131,7 @@ export function SettingsApp({ width, height }: { width: number; height: number }
         const valueX = width - valueWidth - 5;
         const label = setting.kind === "choice"
           ? setting.choices[setting.selected(preferences)]?.label ?? ""
-          : preferences[setting.field] ? tr("开启", "On", "開啟", "オン") : tr("关闭", "Off", "關閉", "オフ");
+          : preferences[setting.field] ? t("settings.on") : t("settings.off");
         return (
           <box key={index} {...position(1, index * rowHeight, width - 2, rowHeight)}
             backgroundColor={active ? colors.subtleActive : colors.panel} onMouseDown={press(() => activate(index))}>

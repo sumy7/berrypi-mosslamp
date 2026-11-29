@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { tr } from "../i18n/index.ts";
+import { useTranslation } from "react-i18next";
 import { useTheme } from "./hooks.ts";
 import { Button, Label, position } from "./primitives.tsx";
 
@@ -21,9 +21,10 @@ type WindowProps = {
 
 export function Window({ width, height, title, status = "", tabs = [], activeTab = 0,
   back, menu = [], menuRows, overlay, children }: WindowProps) {
+  const { t } = useTranslation();
   const colors = useTheme();
   const actions = back
-    ? [{ label: tr("[B 返回主页]", "[B Home]", "[B 返回首頁]", "[B ホーム]"), action: back }, ...menu]
+    ? [{ label: t("common.homeButton"), action: back }, ...menu]
     : menu;
   const barHeight = height < 16 ? 1 : 2;
   const titleHeight = Math.min(1, height);
@@ -72,10 +73,11 @@ export function Window({ width, height, title, status = "", tabs = [], activeTab
 }
 
 export function EnlargeTerminal({ width }: { width: number }) {
+  const { t } = useTranslation();
   const colors = useTheme();
   return (
     <Label x={1} width={width - 2} fg={colors.ink}>
-      {tr("请放大终端", "Enlarge the terminal", "請放大終端機", "端末を拡大してください")}
+      {t("common.enlargeTerminal")}
     </Label>
   );
 }

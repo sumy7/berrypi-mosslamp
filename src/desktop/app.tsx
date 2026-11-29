@@ -1,5 +1,7 @@
 import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react";
-import { useLayoutEffect } from "react";
+import type { i18n as I18n } from "i18next";
+import { createElement, useLayoutEffect } from "react";
+import { I18nextProvider } from "react-i18next";
 import { CalendarApp } from "../apps/calendar-app.tsx";
 import { ColorTest } from "../apps/color-test.tsx";
 import { SettingsApp } from "../apps/settings-app.tsx";
@@ -10,7 +12,16 @@ import { Home } from "./home.tsx";
 import { Launcher } from "./launcher.tsx";
 import { useDesktop } from "./store.ts";
 
-export function App({ quit }: { quit: () => void }) {
+export function App({ quit, i18n }: { quit: () => void; i18n: I18n }) {
+  const locale = useDesktop((state) => state.preferences.locale);
+  useLayoutEffect(() => {
+    if (i18n.language !== locale) void i18n.changeLanguage(locale);
+  }, [i18n, locale]);
+
+  return createElement(I18nextProvider, { i18n }, <Desktop quit={quit} />);
+}
+
+function Desktop({ quit }: { quit: () => void }) {
   const renderer = useRenderer();
   const size = useTerminalDimensions();
   const colors = useTheme();
