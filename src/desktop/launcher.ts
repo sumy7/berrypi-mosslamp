@@ -1,26 +1,17 @@
 import { BoxRenderable, TextRenderable, type CliRenderer, type MouseEvent } from "@opentui/core";
-import { colors } from "./theme.ts";
+import { tr } from "../i18n/index.ts";
+import { colors } from "../ui/theme.ts";
+import { clipText, createWindow } from "../ui/window.ts";
 
 type LauncherApp = {
   readonly id: string;
-  readonly title: string;
-  readonly description: string;
+  readonly title: () => string;
+  readonly description: () => string;
   readonly shortcut: string;
   readonly open: () => void;
 };
 type Bounds = { left: number; top: number; width: number; height: number };
 type Card = Bounds & { row: number };
-
-function clip(value: string, width: number): string {
-  if (width <= 0) return "";
-  if (Bun.stringWidth(value) <= width) return value;
-  let prefix = "";
-  for (const character of value) {
-    if (Bun.stringWidth(prefix + character + "…") > width) break;
-    prefix += character;
-  }
-  return prefix + "…";
-}
 
 export function createLauncher(renderer: CliRenderer, apps: readonly LauncherApp[], back: () => void) {
   let owner: BoxRenderable | null = null;
@@ -60,7 +51,7 @@ export function createLauncher(renderer: CliRenderer, apps: readonly LauncherApp
     parent.add(new TextRenderable(renderer, {
       left, top, width, height: 1,
       position: "absolute",
-      content: clip(value, width),
+      content: clipText(value, width),
       fg,
       textAlign: align,
       wrapMode: "none",
@@ -80,17 +71,12 @@ export function createLauncher(renderer: CliRenderer, apps: readonly LauncherApp
     if (!owner || columns <= 0 || rows <= 0) return;
     clear();
     cards = [];
-    const canvas = box(owner, { left: 0, top: 0, width: columns, height: rows }, colors.paper);
-    page = canvas;
-    const header = box(canvas, { left: 0, top: 0, width: columns, height: 1 }, colors.forest);
-    text(header, 1, 0, columns - 2, "启动器", colors.chromeText, "left");
-
-    if (rows >= 4) {
-      const footer = box(canvas, { left: 0, top: rows - 2, width: columns, height: 2 }, colors.forest, back);
-      text(footer, 0, 0, columns, "[B] 返回主页", colors.chromeText);
-    }
+    const window = createWindow(renderer, owner, columns, rows, {
+      title: tr("启动器", "Launcher"), back,
+    });
+    page = window.root;
     if (columns < 34 || rows < 10) {
-      if (rows >= 3) text(canvas, 1, 1, columns - 2, "请放大终端", colors.ink);
+      if (window.bodyHeight > 0) text(window.body, 1, 0, columns - 2, tr("请放大终端", "Enlarge the terminal"), colors.ink);
       renderer.requestRender();
       return;
     }
@@ -98,8 +84,9 @@ export function createLauncher(renderer: CliRenderer, apps: readonly LauncherApp
     const across = columns >= 68 ? 3 : 2;
     const rowCount = Math.ceil(apps.length / across);
     const columnGap = columns >= 52 ? 2 : 1;
-    const rowGap = rows - 4 >= 3 * rowCount - 1 ? 1 : 0;
-    const cardHeight = rows - 4 - rowGap * (rowCount - 1);
+    const areaHeight = window.bodyHeight - 1;
+    const rowGap = areaHeight >= 3 * rowCount - 1 ? 1 : 0;
+    const cardHeight = areaHeight - rowGap * (rowCount - 1);
     for (const [index, app] of apps.entries()) {
       const row = Math.floor(index / across);
       const column = index % across;
@@ -109,22 +96,23 @@ export function createLauncher(renderer: CliRenderer, apps: readonly LauncherApp
       const top = Math.floor(row * cardHeight / rowCount);
       const bounds: Bounds = {
         left: 1 + left + column * columnGap,
-        top: 2 + top + row * rowGap,
+        top: 1 + top + row * rowGap,
         width: Math.floor((column + 1) * cardWidth / cardsInRow) - left,
         height: Math.floor((row + 1) * cardHeight / rowCount) - top,
       };
       cards.push({ ...bounds, row });
       const active = index === selected;
-      const card = box(canvas, bounds, active ? colors.active : colors.marker,
+      const card = box(window.body, bounds, active ? colors.active : colors.marker,
         () => { launch(index); }, "launcher-" + app.id);
-      const showDescription = columns >= 52 && bounds.height >= 4 && app.description.length > 0;
+      const description = app.description();
+      const showDescription = columns >= 52 && bounds.height >= 4 && description.length > 0;
       const showKey = bounds.height >= 2;
       const firstLine = Math.floor((bounds.height - 1 - Number(showKey) - Number(showDescription)) / 2);
       const key = `[${index + 1}${app.shortcut ? " · " + app.shortcut.toUpperCase() : ""}]`;
-      text(card, 0, firstLine, bounds.width, app.title, active ? colors.onActive : colors.ink);
+      text(card, 0, firstLine, bounds.width, app.title(), active ? colors.onActive : colors.ink);
       const descriptionColor = active ? colors.subtleActive : colors.muted;
       if (showDescription) {
-        text(card, 1, firstLine + 1, bounds.width - 2, app.description, descriptionColor);
+        text(card, 1, firstLine + 1, bounds.width - 2, description, descriptionColor);
       }
       if (showKey) text(card, 0, firstLine + 1 + Number(showDescription), bounds.width, key, descriptionColor);
     }

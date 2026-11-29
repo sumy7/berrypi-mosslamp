@@ -1,7 +1,10 @@
 import { BoxRenderable, ScrollBoxRenderable, TextRenderable, type CliRenderer, type MouseEvent } from "@opentui/core";
-import { holidayCountdown, holidayMark, holidayPeriods, lunarDate, monthDays, shiftCalendarDate, weekday, yearProgress,
-  type CalendarDate } from "./calendar.ts";
-import { colors } from "./theme.ts";
+import { holidayCountdown, holidayMark, holidayPeriods, monthDays, shiftCalendarDate, weekday, yearProgress,
+  type CalendarDate } from "../calendar.ts";
+import { tr } from "../i18n/index.ts";
+import { colors } from "../ui/theme.ts";
+import { clipText, createWindow } from "../ui/window.ts";
+import { holidayLabel, lunarLabels } from "../i18n/calendar.ts";
 
 type Actions = {
   back: () => void;
@@ -10,20 +13,11 @@ type Actions = {
 };
 
 const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
-const tabs = ["1 月历", "2 节假日"];
+const englishWeekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const englishMonths = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
 function position(left: number, top: number, width: number, height: number) {
   return { position: "absolute" as const, left, top, width, height };
-}
-
-function clip(label: string, width: number): string {
-  if (Bun.stringWidth(label) <= width) return label;
-  let prefix = "";
-  for (const character of label) {
-    if (Bun.stringWidth(prefix + character + "…") > width) break;
-    prefix += character;
-  }
-  return prefix + "…";
 }
 
 function onPress(action: () => void) {
@@ -40,7 +34,7 @@ function isSameDate(a: CalendarDate, b: CalendarDate): boolean {
 }
 
 function shortDate({ month, day }: CalendarDate): string {
-  return `${month}月${day}日`;
+  return tr(`${month}月${day}日`, `${englishMonths[month - 1]} ${day}`);
 }
 
 function monthDay({ month, day }: CalendarDate): string {
@@ -59,8 +53,6 @@ export function createCalendarApp(renderer: CliRenderer, actions: Actions) {
   let holidayOffset = 0;
 
   const small = () => height < 16;
-  const bodyTop = () => small() ? 2 : 3;
-  const bodyBottom = () => small() ? height : height - 2;
   const controlHeight = () => small() ? 1 : 2;
 
   function box(parent: BoxRenderable, x: number, y: number, w: number, h: number, fill: string,
@@ -79,7 +71,7 @@ export function createCalendarApp(renderer: CliRenderer, actions: Actions) {
     if (w < 1 || !label) return;
     parent.add(new TextRenderable(renderer, {
       ...position(x, y, w, 1),
-      content: clip(label, w),
+      content: clipText(label, w),
       fg,
       textAlign: align,
       wrapMode: "none",
@@ -138,7 +130,7 @@ export function createCalendarApp(renderer: CliRenderer, actions: Actions) {
 
   function drawMonthGrid(parent: BoxRenderable, w: number, rowsRoom: number, today: CalendarDate) {
     const { year, month } = selected;
-    controls(parent, 0, 0, w, `${year} 年 ${month} 月`, changeMonth);
+    controls(parent, 0, 0, w, tr(`${year} 年 ${month} 月`, `${englishMonths[month - 1]} ${year}`), changeMonth);
     const weekdayY = controlHeight();
     const firstWeekday = actions.weekStart() === "monday" ? 1 : 0;
     const offset = (weekday({ year, month, day: 1 }) - firstWeekday + 7) % 7;
@@ -147,7 +139,8 @@ export function createCalendarApp(renderer: CliRenderer, actions: Actions) {
     for (let column = 0; column < 7; column++) {
       const x = dayColumn(column);
       const colWidth = dayColumn(column + 1) - x;
-      text(parent, x, weekdayY, colWidth, weekdays[(column + firstWeekday) % 7], colors.muted, "center");
+      const index = (column + firstWeekday) % 7;
+      text(parent, x, weekdayY, colWidth, tr(weekdays[index], englishWeekdays[index]), colors.muted, "center");
     }
     const dayCount = monthDays(year, month);
     for (let day = 1; day <= dayCount; day++) {
@@ -160,13 +153,13 @@ export function createCalendarApp(renderer: CliRenderer, actions: Actions) {
       const mark = holidayMark(date)?.kind;
       const focused = day === selected.day;
       const isToday = isSameDate(date, today);
-      const label = day.toString().padStart(2, " ") + (mark === "work" ? "班" : mark === "rest" ? "休" : "");
+      const label = day.toString().padStart(2, " ") + (mark === "work" ? tr("班", "W") : mark === "rest" ? tr("休", "R") : "");
       const fill = focused ? colors.active : isToday ? colors.marker : colors.panel;
       const foreground = focused ? colors.onActive : mark === "work" ? colors.alert : mark === "rest" ? colors.accent : colors.ink;
       button(parent, x, y, colWidth, rowHeight, label, fill, foreground, () => select(date));
     }
     if (rowsRoom > weekdayY + 1 + rowHeight * 6) {
-      text(parent, 1, rowsRoom - 1, w - 2, "休 放假    班 补班", colors.muted);
+      text(parent, 1, rowsRoom - 1, w - 2, tr("休 放假    班 补班", "R Rest    W Makeup work"), colors.muted);
     }
   }
 
@@ -178,49 +171,57 @@ export function createCalendarApp(renderer: CliRenderer, actions: Actions) {
 
   function drawSidebar(parent: BoxRenderable, x: number, w: number, h: number, today: CalendarDate) {
     const sidebar = box(parent, x, 0, w, h, colors.marker);
-    const lunar = lunarDate(selected);
+    const lunar = lunarLabels(selected);
     const mark = holidayMark(selected);
-    text(sidebar, 1, 1, w - 2, "选中日期", colors.accent);
-    text(sidebar, 1, 3, w - 2, `${selected.year}年${shortDate(selected)} 周${weekdays[weekday(selected)]}`, colors.ink);
-    text(sidebar, 1, 4, w - 2, lunar ? `农历 ${lunar.label}` : "农历暂无数据", colors.ink);
+    const weekdayIndex = weekday(selected);
+    text(sidebar, 1, 1, w - 2, tr("选中日期", "Selected date"), colors.accent);
+    text(sidebar, 1, 3, w - 2, tr(`${selected.year}年${shortDate(selected)} 周${weekdays[weekdayIndex]}`,
+      `${englishWeekdays[weekdayIndex]}, ${shortDate(selected)}, ${selected.year}`), colors.ink);
+    text(sidebar, 1, 4, w - 2, lunar ? tr(`农历 ${lunar.label}`, `Lunar ${lunar.label}`) : tr("农历暂无数据", "Lunar date unavailable"), colors.ink);
     if (lunar) text(sidebar, 1, 5, w - 2, lunar.yearLabel, colors.muted);
     if (lunar?.festival) text(sidebar, 1, 7, w - 2, lunar.festival, colors.accent);
     if (mark) {
-      const kindLabel = mark.kind === "rest" ? "休 · 放假" : "班 · 补班";
-      text(sidebar, 1, 8, w - 2, `${mark.name} ${kindLabel}`, mark.kind === "rest" ? colors.accent : colors.alert);
+      const label = mark.kind === "rest" ? tr(`${mark.name} 休 · 放假`, `Rest · ${holidayLabel(mark.name)}`)
+        : tr(`${mark.name} 班 · 补班`, `Makeup · ${holidayLabel(mark.name)}`);
+      text(sidebar, 1, 8, w - 2, label, mark.kind === "rest" ? colors.accent : colors.alert);
     }
     const progress = yearProgress(today);
     const todayBox = box(sidebar, 0, h - 6, w, 6, colors.panel, () => select(today));
-    text(todayBox, 1, 1, w - 2, `今天 ${shortDate(today)}`, colors.accent);
-    text(todayBox, 1, 3, w - 2, `年进度 ${progress.day}/${progress.days} · ${progress.percent}%`, colors.ink);
+    text(todayBox, 1, 1, w - 2, tr(`今天 ${shortDate(today)}`, `Today ${shortDate(today)}`), colors.accent);
+    const fraction = `${progress.day}/${progress.days} · ${progress.percent}%`;
+    text(todayBox, 1, 3, w - 2, tr(`年进度 ${fraction}`, `Year ${fraction}`), colors.ink);
     progressBar(todayBox, 1, 4, w - 2, progress.day / progress.days);
   }
 
-  function drawMonth() {
+  function drawMonth(parent: BoxRenderable, bodyWidth: number, bandHeight: number) {
     const today = actions.today();
-    const bandHeight = bodyBottom() - bodyTop();
-    const body = box(page!, 1, bodyTop(), width - 2, bandHeight, colors.panel);
+    const w = bodyWidth - 2;
+    const body = box(parent, 1, 0, w, bandHeight, colors.panel);
     if (width >= 63 && bandHeight >= 16) {
-      const calendarWidth = Math.floor((width - 3) * 0.64);
+      const calendarWidth = Math.floor((w - 1) * 0.64);
       drawMonthGrid(body, calendarWidth, bandHeight, today);
-      drawSidebar(body, calendarWidth + 1, width - calendarWidth - 3, bandHeight, today);
+      drawSidebar(body, calendarWidth + 1, w - calendarWidth - 1, bandHeight, today);
       return;
     }
 
     const detailsHeight = height >= 17 ? 2 : 1;
-    const gridHeight = bandHeight - detailsHeight - 1;
-    const w = width - 2;
+    const gridHeight = bandHeight - detailsHeight - (small() ? 0 : 1);
     drawMonthGrid(body, w, gridHeight, today);
-    const lunar = lunarDate(selected);
+    const lunar = lunarLabels(selected);
     const mark = holidayMark(selected);
-    const markLabel = mark ? `${mark.kind === "rest" ? "休" : "班"}${mark.name}` : "";
-    const detail = [shortDate(selected), lunar ? `农历${lunar.label}` : "农历暂无数据", markLabel || lunar?.festival]
+    const markLabel = mark ? (mark.kind === "rest" ? tr(`休${mark.name}`, "Rest") : tr(`班${mark.name}`, "Makeup")) : "";
+    const detail = [shortDate(selected), lunar ? tr(`农历${lunar.label}`, `Lunar ${lunar.label}`) : tr("农历暂无数据", "Lunar date unavailable"), markLabel || lunar?.festival]
       .filter(Boolean).join(" · ");
     const details = box(body, 0, gridHeight, w, detailsHeight, colors.marker);
     text(details, 1, 0, w - 2, detail, colors.ink);
-    if (detailsHeight === 2 && lunar) text(details, 1, 1, w - 2, lunar.yearLabel, colors.muted);
+    if (detailsHeight === 2 && lunar) {
+      const info = [lunar.yearLabel, mark ? holidayLabel(mark.name) : null].filter(Boolean).join(" · ");
+      text(details, 1, 1, w - 2, info, colors.muted);
+    }
+    if (small()) return;
     const progress = yearProgress(today);
-    const label = `今天 年进度 ${progress.day}/${progress.days} ${progress.percent}%`;
+    const fraction = `${progress.day}/${progress.days} ${progress.percent}%`;
+    const label = tr(`今天 年进度 ${fraction}`, `Today · Year ${fraction}`);
     const progressRow = box(body, 0, bandHeight - 1, w, 1, colors.panel, () => select(today));
     const labelWidth = Bun.stringWidth(label);
     text(progressRow, 1, 0, Math.min(labelWidth, w - 2), label, colors.accent);
@@ -228,20 +229,20 @@ export function createCalendarApp(renderer: CliRenderer, actions: Actions) {
     if (meterWidth >= 4) progressBar(progressRow, labelWidth + 2, 0, meterWidth, progress.day / progress.days);
   }
 
-  function drawHolidayList() {
-    const top = bodyTop();
-    controls(page!, 1, top, width - 2, `${holidayYear} 年`, (delta) => changeHolidayYear(holidayYear + delta));
+  function drawHolidayList(parent: BoxRenderable, bodyWidth: number, bodyHeight: number) {
+    controls(parent, 1, 0, bodyWidth - 2, tr(`${holidayYear} 年`, `${holidayYear}`), (delta) => changeHolidayYear(holidayYear + delta));
     const next = holidayCountdown(actions.today());
     const summary = next
-      ? next.days === 0 ? `${next.holiday.name}假期今天开始` : `距${next.holiday.name}假期还有 ${next.days} 天`
-      : "暂无已公布的下一次假期";
-    const summaryY = top + controlHeight();
-    text(page!, 2, summaryY, width - 4, summary, colors.accent);
+      ? next.days === 0 ? tr(`${next.holiday.name}假期今天开始`, `Today · ${holidayLabel(next.holiday.name)}`)
+        : tr(`距${next.holiday.name}假期还有 ${next.days} 天`, `${next.days}d to ${holidayLabel(next.holiday.name)}`)
+      : tr("暂无已公布的下一次假期", "No upcoming published holiday");
+    const summaryY = controlHeight();
+    text(parent, 2, summaryY, bodyWidth - 4, summary, colors.accent);
     const listY = summaryY + 1;
     const barWidth = width >= 52 ? 3 : 2;
-    const listWidth = width - barWidth - 4;
+    const listWidth = bodyWidth - barWidth - 4;
     scroll = new ScrollBoxRenderable(renderer, {
-      ...position(1, listY, width - 2, bodyBottom() - listY),
+      ...position(1, listY, bodyWidth - 2, bodyHeight - listY),
       scrollY: true,
       scrollX: false,
       focusable: false,
@@ -254,22 +255,26 @@ export function createCalendarApp(renderer: CliRenderer, actions: Actions) {
         trackOptions: { backgroundColor: colors.track, foregroundColor: colors.active },
       },
     });
-    page!.add(scroll);
+    parent.add(scroll);
 
     function row(label: string, fg: string) {
       scroll!.add(new TextRenderable(renderer, {
         width: "100%", height: 1, flexShrink: 0,
-        content: clip(label, listWidth), fg, selectable: false, wrapMode: "none",
+        content: clipText(label, listWidth), fg, selectable: false, wrapMode: "none",
       }));
     }
 
     const periods = holidayPeriods(holidayYear);
-    if (!periods) row("暂无该年的放假与补班安排", colors.muted);
+    if (!periods) row(tr("暂无该年的放假与补班安排", "No holiday schedule for this year"), colors.muted);
     for (const holiday of periods ?? []) {
       const start = monthDay(holiday.start);
       const end = monthDay(holiday.end);
-      row(`${holiday.name}  休 ${start === end ? start : `${start}–${end}`}`, colors.ink);
-      if (holiday.workdays.length) row(`  班 ${holiday.workdays.map(monthDay).join("、")}`, colors.alert);
+      const range = start === end ? start : `${start}–${end}`;
+      row(tr(`${holiday.name}  休 ${range}`, `${range} Rest · ${holidayLabel(holiday.name)}`), colors.ink);
+      if (holiday.workdays.length) {
+        const dates = holiday.workdays.map(monthDay);
+        row(tr(`  班 ${dates.join("、")}`, `  Makeup ${dates.join(", ")}`), colors.alert);
+      }
       row("", colors.muted);
     }
     scroll.scrollTo(holidayOffset);
@@ -278,28 +283,28 @@ export function createCalendarApp(renderer: CliRenderer, actions: Actions) {
   function draw(remember = true) {
     clear(remember);
     if (!owner || width < 1 || height < 1) return;
-    page = box(owner, 0, 0, width, height, colors.paper);
-    const header = box(page, 0, 0, width, 1, colors.forest);
-    text(header, 1, 0, width - 2, "日历", colors.chromeText);
-    if (small() && width >= 21) {
-      button(header, width - 14, 0, 14, 1, "[B 返回主页]", colors.button, colors.chromeText, actions.back);
-    } else if (!small()) {
-      button(page, 0, height - 2, width, 2, "[B 返回主页]", colors.forest, colors.chromeText, actions.back);
+    const fitsCalendar = width >= 30 && height >= 12;
+    const menu: { label: string; action: () => void }[] = [];
+    let status: string | undefined;
+    if (small() && fitsCalendar && activeTab === 0) {
+      const today = actions.today();
+      const progress = yearProgress(today);
+      const fraction = `${progress.day}/${progress.days} ${progress.percent}%`;
+      status = tr(`年进度 ${fraction}`, `Year ${fraction}`);
+      menu.push({ label: tr("[0 今天]", "[0 Today]"), action: () => select(today) });
     }
-    if (width < 30 || height < 12) {
-      if (height > 2) text(page, 1, 1, width - 2, "请放大终端", colors.ink);
-      renderer.requestRender();
-      return;
-    }
-    for (const [index, label] of tabs.entries()) {
-      const x = Math.floor(index * width / tabs.length);
-      const end = Math.floor((index + 1) * width / tabs.length);
-      const active = index === activeTab;
-      button(page, x, 1, end - x, bodyTop() - 1, label,
-        active ? colors.active : colors.marker, active ? colors.onActive : colors.ink, () => switchTab(index));
-    }
-    if (activeTab === 0) drawMonth();
-    else drawHolidayList();
+    const window = createWindow(renderer, owner, width, height, {
+      title: tr("日历", "Calendar"), status, activeTab, back: actions.back, menu,
+      tabs: fitsCalendar ? [
+        { label: tr("1 月历", "1 Month"), action: () => switchTab(0) },
+        { label: tr("2 节假日", "2 Holidays"), action: () => switchTab(1) },
+      ] : undefined,
+    });
+    page = window.root;
+    if (!fitsCalendar) {
+      if (window.bodyHeight > 0) text(window.body, 1, 0, width - 2, tr("请放大终端", "Enlarge the terminal"), colors.ink);
+    } else if (activeTab === 0) drawMonth(window.body, window.bodyWidth, window.bodyHeight);
+    else drawHolidayList(window.body, window.bodyWidth, window.bodyHeight);
     renderer.requestRender();
   }
 

@@ -1,29 +1,33 @@
-import { appendFile } from "node:fs/promises";
 import { BoxRenderable, TextRenderable, createCliRenderer, link, t, type MouseEvent } from "@opentui/core";
-import { createCalendarApp } from "./calendar-app.ts";
-import { holidayCountdown, lunarDate, monthDays, type CalendarDate } from "./calendar.ts";
-import { createColorTest } from "./color-test.ts";
+import { createCalendarApp } from "../apps/calendar-app.ts";
+import { createColorTest } from "../apps/color-test.ts";
+import { createSettingsApp } from "../apps/settings-app.ts";
+import { createSystemDashboard, systemDashboardTitle } from "../apps/system-dashboard.ts";
+import { createTouchTest } from "../apps/touch-test.ts";
+import { holidayCountdown, monthDays, type CalendarDate } from "../calendar.ts";
+import { holidayLabel, lunarLabels } from "../i18n/calendar.ts";
+import { getLocale, setLocale, tr } from "../i18n/index.ts";
+import { loadPreferences, savePreferences, type Preferences } from "../preferences.ts";
+import { createStatusSampler, type Status } from "../system/status.ts";
+import { createSystemTelemetrySampler, type SystemTelemetry } from "../system/system-telemetry.ts";
+import { colors, setTheme } from "../ui/theme.ts";
+import { clipText } from "../ui/window.ts";
 import { createLauncher } from "./launcher.ts";
-import { loadPreferences, savePreferences, type Preferences } from "./preferences.ts";
-import { createSettingsApp } from "./settings-app.ts";
-import { createStatusSampler, type Status } from "./status.ts";
-import { createSystemDashboard } from "./system-dashboard.ts";
-import { createSystemTelemetrySampler, type SystemTelemetry } from "./system-telemetry.ts";
-import { colors, setTheme } from "./theme.ts";
 
 type View = "home" | "launcher" | "system" | "touch" | "colors" | "settings" | "calendar";
-type Bounds = { x: number; y: number; width: number; height: number };
-type Point = { x: number; y: number };
-
-const title = "苔灯 · Mosslamp";
+const title = () => tr("苔灯 · Mosslamp", "Mosslamp");
 const timeZone = process.env.MOSSLAMP_TIMEZONE?.trim() || "Asia/Shanghai";
 let preferences = await loadPreferences();
 setTheme(preferences.theme);
+setLocale(preferences.locale);
 const sampleStatus = createStatusSampler(() => preferences);
 const sampleSystemTelemetry = createSystemTelemetrySampler();
 const clockOptions = { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" } as const;
 const clockFormat = new Intl.DateTimeFormat("zh-CN", { ...clockOptions, hourCycle: "h23" });
-const clockFormat12h = new Intl.DateTimeFormat("zh-CN", { ...clockOptions, hourCycle: "h12" });
+const clockFormat12h = {
+  "zh-CN": new Intl.DateTimeFormat("zh-CN", { ...clockOptions, hourCycle: "h12" }),
+  en: new Intl.DateTimeFormat("en", { ...clockOptions, hourCycle: "h12" }),
+};
 const dateFormat = new Intl.DateTimeFormat("zh-CN", {
   timeZone,
   year: "numeric",
@@ -31,6 +35,9 @@ const dateFormat = new Intl.DateTimeFormat("zh-CN", {
   day: "numeric",
   weekday: "short",
 });
+const englishDate = new Intl.DateTimeFormat("en", { timeZone, month: "short", day: "numeric", weekday: "short" });
+const englishMonth = new Intl.DateTimeFormat("en", { timeZone: "UTC", month: "short", year: "numeric" });
+const cityNames: Record<string, string> = { 北京: "Beijing", 上海: "Shanghai", 广州: "Guangzhou", 成都: "Chengdu" };
 const clockDigits = [
   ["███", "█ █", "█ █", "█ █", "███"], [" ██", "  █", "  █", "  █", "  █"],
   ["███", "  █", "███", "█  ", "███"], ["███", "  █", "███", "  █", "███"],
@@ -62,15 +69,21 @@ const settingsApp = createSettingsApp(renderer, {
   back: () => show("home"),
   preferences: () => preferences,
   update: updatePreferences,
-  status: () => preferencesStatus,
+  status: () => ({
+    idle: "",
+    saving: tr("正在保存", "Saving"),
+    saved: tr("已保存", "Saved"),
+    error: tr("设置保存失败", "Could not save settings"),
+  })[preferencesStatus],
 });
+const touchTest = createTouchTest(renderer, () => show("home"));
 const launcher = createLauncher(renderer, [
-  { id: "system", title: "System Dashboard", description: "CPU、内存、存储和网络", shortcut: "d", open: () => show("system") },
-  { id: "touch", title: "触控测试", description: "五点落点检测", shortcut: "t", open: () => show("touch") },
-  { id: "colors", title: "颜色测试", description: "调色盘和全屏纯色", shortcut: "c", open: () => show("colors") },
-  { id: "settings", title: "设置", description: "主题、时钟和天气", shortcut: "s", open: () => show("settings") },
-  { id: "calendar", title: "日历", description: "农历、节假日和年度进度", shortcut: "m", open: () => openCalendar() },
-  { id: "desktop", title: "回到桌面", description: "关闭苔灯全屏", shortcut: "q", open: () => { void quit(); } },
+  { id: "system", title: systemDashboardTitle, description: () => tr("CPU、内存、存储和网络", "CPU, memory, disk and network"), shortcut: "d", open: () => show("system") },
+  { id: "touch", title: () => tr("触控测试", "Touch Test"), description: () => tr("五点落点检测", "Five-point touch test"), shortcut: "t", open: () => show("touch") },
+  { id: "colors", title: () => tr("颜色测试", "Color Test"), description: () => tr("调色盘和全屏纯色", "Palette and full-screen swatches"), shortcut: "c", open: () => show("colors") },
+  { id: "settings", title: () => tr("设置", "Settings"), description: () => tr("主题、时钟和天气", "Language, themes and preferences"), shortcut: "s", open: () => show("settings") },
+  { id: "calendar", title: () => tr("日历", "Calendar"), description: () => tr("农历、节假日和年度进度", "Lunar dates and holidays"), shortcut: "m", open: () => openCalendar() },
+  { id: "desktop", title: () => tr("回到桌面", "Exit to Desktop"), description: () => tr("关闭苔灯全屏", "Close Mosslamp"), shortcut: "q", open: () => { void quit(); } },
 ], () => show("home"));
 
 let view: View = "home";
@@ -85,15 +98,8 @@ let closed = false;
 let now = new Date();
 let dateKey = "";
 let monthOffset = 0;
-let touchStep = 0;
-let touchMisses = 0;
-let touchMaxOffset = 0;
-let touchFeedback = "";
-let lastPress = -Infinity;
-let attempt = 0;
-let touchLog = Promise.resolve();
 let preferencesWrite = Promise.resolve();
-let preferencesStatus = "";
+let preferencesStatus: "idle" | "saving" | "saved" | "error" = "idle";
 let preferencesRevision = 0;
 
 const calendarApp = createCalendarApp(renderer, {
@@ -104,18 +110,6 @@ const calendarApp = createCalendarApp(renderer, {
 
 function parts(format: Intl.DateTimeFormat, date: Date) {
   return Object.fromEntries(format.formatToParts(date).map(({ type, value }) => [type, value]));
-}
-
-function shortText(value: string, width: number): string {
-  return value.split("\n").map((line) => {
-    if (Bun.stringWidth(line) <= width) return line;
-    let candidate = "";
-    for (const character of line) {
-      if (Bun.stringWidth(candidate + character + "…") > width) break;
-      candidate += character;
-    }
-    return candidate + "…";
-  }).join("\n");
 }
 
 function positioned(x: number, y: number, width: number, height: number) {
@@ -144,7 +138,7 @@ function text(
   parent = scene!, url?: string,
 ) {
   if (width <= 0 || height <= 0) return;
-  const measure = () => shortText(typeof value === "string" ? value : value(), width);
+  const measure = () => (typeof value === "string" ? value : value()).split("\n").map((line) => clipText(line, width)).join("\n");
   const format = (label: string) => url && status?.weather ? t`${link(url)(label)}` : label;
   let content = measure();
   const node = new TextRenderable(renderer, {
@@ -195,14 +189,14 @@ function speed(value: number | null | undefined) {
 }
 
 function weatherCondition(code: number) {
-  if (code === 0) return "晴";
-  if (code === 1) return "少云";
-  if (code === 2) return "多云";
-  if (code === 3) return "阴";
-  if (code === 45 || code === 48) return "雾";
-  if (code >= 95) return "雷雨";
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return "雪";
-  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return "雨";
+  if (code === 0) return tr("晴", "Clear");
+  if (code === 1) return tr("少云", "Mostly clear");
+  if (code === 2) return tr("多云", "Partly cloudy");
+  if (code === 3) return tr("阴", "Overcast");
+  if (code === 45 || code === 48) return tr("雾", "Fog");
+  if (code >= 95) return tr("雷雨", "Thunderstorms");
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return tr("雪", "Snow");
+  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return tr("雨", "Rain");
   return "";
 }
 
@@ -211,15 +205,15 @@ const weatherAttribution = "https://open-meteo.com/en/licence";
 function weather() {
   const state = status?.weather;
   return state
-    ? [state.location, weatherCondition(state.code), number(state.temperatureC, "°C", 1)].filter(Boolean).join(" · ")
-    : "天气暂不可用";
+    ? [tr(state.location, cityNames[state.location] ?? state.location), weatherCondition(state.code), number(state.temperatureC, "°C", 1)].filter(Boolean).join(" · ")
+    : tr("天气暂不可用", "Weather unavailable");
 }
 
 function networkName() {
   if (!status) return "--";
   const { connected, kind } = status.network;
-  if (!connected) return "未连接";
-  return kind === "wifi" ? "Wi-Fi" : kind === "ethernet" ? "有线" : "已连接";
+  if (!connected) return tr("未连接", "Offline");
+  return kind === "wifi" ? "Wi-Fi" : kind === "ethernet" ? tr("有线", "Ethernet") : tr("已连接", "Connected");
 }
 
 function fresh() {
@@ -228,7 +222,7 @@ function fresh() {
 
 function stateLine() {
   if (fresh()) return "";
-  return status ? "采集异常 · 保留上次读数" : polling ? "正在读取状态" : "状态数据不可用";
+  return status ? tr("采集异常 · 保留上次读数", "Last readings shown") : polling ? tr("正在读取状态", "Reading status") : tr("状态数据不可用", "Status unavailable");
 }
 
 function drawHeader(width: number, title: string) {
@@ -251,14 +245,14 @@ function drawFooter(width: number, height: number, entries: [string, () => void]
 
 function overviewFooter(width: number, height: number) {
   drawFooter(width, height, [
-    ["[L 启动器]", () => show("launcher")],
-    ["[R 刷新]", () => { void refresh(); }],
+    [tr("[L 启动器]", "[L Launcher]"), () => show("launcher")],
+    [tr("[R 刷新]", "[R Refresh]"), () => { void refresh(); }],
   ]);
 }
 
 function dateLine() {
   const date = parts(dateFormat, now);
-  return `${date.month}月${date.day}日  ${date.weekday}`;
+  return tr(`${date.month}月${date.day}日  ${date.weekday}`, englishDate.format(now));
 }
 
 function currentCalendarDate(): CalendarDate {
@@ -268,17 +262,19 @@ function currentCalendarDate(): CalendarDate {
 
 function holidaySummary() {
   const next = holidayCountdown(currentCalendarDate());
-  if (!next) return "暂无已公布假期";
-  return next.days === 0 ? `${next.holiday.name}假期今日开始` : `距${next.holiday.name}假期 ${next.days} 天`;
+  if (!next) return tr("暂无已公布假期", "No announced holiday");
+  const name = holidayLabel(next.holiday.name);
+  if (next.days === 0) return tr(`${name}假期今日开始`, `${name} today`);
+  return tr(`距${name}假期 ${next.days} 天`, `${next.days}d to ${name}`);
 }
 
 function lunarLine() {
-  const lunar = lunarDate(currentCalendarDate());
-  return lunar ? `农历${lunar.label}` : "";
+  const lunar = lunarLabels(currentCalendarDate());
+  return lunar ? tr(`农历${lunar.label}`, `Lunar: ${lunar.label}`) : "";
 }
 
 function clockParts() {
-  return parts(preferences.clockFormat === "12h" ? clockFormat12h : clockFormat, now);
+  return parts(preferences.clockFormat === "12h" ? clockFormat12h[getLocale()] : clockFormat, now);
 }
 
 function compactClock() {
@@ -325,8 +321,11 @@ function drawCalendar(x: number, y: number, width: number, height: number) {
   const panel = box(0, 0, contentWidth, contentHeight, colors.panel, {}, frame);
   button(0, 0, 3, 1, "‹", () => moveMonth(-1), panel);
   button(contentWidth - 3, 0, 3, 1, "›", () => moveMonth(1), panel);
-  text(3, 0, contentWidth - 6, `${year}年 ${month}月`, colors.accent, 1, "center", undefined, panel);
-  text(firstColumn, 1, 21, mondayFirst ? "一 二 三 四 五 六 日" : "日 一 二 三 四 五 六", colors.muted, 1, "left", undefined, panel);
+  text(3, 0, contentWidth - 6, tr(`${year}年 ${month}月`, englishMonth.format(monthStart)), colors.accent, 1, "center", undefined, panel);
+  const weekHeader = mondayFirst
+    ? tr("一 二 三 四 五 六 日", "Mo Tu We Th Fr Sa Su")
+    : tr("日 一 二 三 四 五 六", "Su Mo Tu We Th Fr Sa");
+  text(firstColumn, 1, 21, weekHeader, colors.muted, 1, "left", undefined, panel);
   for (let day = 1; day <= days; day++) {
     const slot = firstWeekday + day - 1;
     const isToday = monthOffset === 0 && day === today.day;
@@ -339,23 +338,23 @@ function drawCalendar(x: number, y: number, width: number, height: number) {
   }
   const lastDateRow = 2 + Math.floor((firstWeekday + days - 1) / 7) * weekStep + weekStep - 1;
   if (lastDateRow < contentHeight - 2) {
-    button(0, contentHeight - 2, 10, 1, "[M 日历]", openMonth, panel);
+    button(0, contentHeight - 2, getLocale() === "en" ? 12 : 10, 1, tr("[M 日历]", "[M Calendar]"), openMonth, panel);
     if (monthOffset !== 0) {
-      button(contentWidth - 8, contentHeight - 2, 8, 1, "[0 本月]", () => moveMonth(0, true), panel);
+      button(contentWidth - 8, contentHeight - 2, 8, 1, tr("[0 本月]", "[0 Today]"), () => moveMonth(0, true), panel);
     }
   }
   text(0, contentHeight - 1, contentWidth, holidaySummary(), colors.accent, 1, "center", undefined, panel);
 }
 
 const resources = [
-  ["CPU", () => number(status?.cpu.percent, "%")],
-  ["内存", () => number(status?.memory.percent, "%")],
-  ["磁盘", () => number(status?.disk.percent, "%")],
-  ["温度", () => number(status?.temperature.celsius, "°C", 1)],
+  ["CPU", "CPU", () => number(status?.cpu.percent, "%")],
+  ["内存", "RAM", () => number(status?.memory.percent, "%")],
+  ["磁盘", "Disk", () => number(status?.disk.percent, "%")],
+  ["温度", "Temp", () => number(status?.temperature.celsius, "°C", 1)],
 ] as const;
 
 function drawOverview(width: number, height: number) {
-  drawHeader(width, title);
+  drawHeader(width, title());
   box(0, 1, width, 1, colors.paper);
   text(1, 1, width - 27, () => `IP ${status?.network.ipv4 ?? "--"} · ${networkName()}`, colors.accent);
   text(width - 25, 1, 24, () => `↑ ${speed(status?.network.txBytesPerSecond)}  ↓ ${speed(status?.network.rxBytesPerSecond)}`, colors.muted, 1, "right");
@@ -373,7 +372,7 @@ function drawOverview(width: number, height: number) {
     text(2, panelTop + panelHeight - 3, clockWidth - 2, weather, colors.ink, 1, "center", undefined, scene, weatherAttribution);
     text(
       2, panelTop + panelHeight - 2, clockWidth - 2,
-      () => status?.weather?.stale ? "显示上次预报" : "",
+      () => status?.weather?.stale ? tr("显示上次预报", "Cached forecast") : "",
       colors.muted, 1, "center",
     );
   }
@@ -381,137 +380,37 @@ function drawOverview(width: number, height: number) {
 
   box(1, resourceTop + 1, width - 2, 3, colors.marker);
   const slotWidth = Math.floor((width - 2) / resources.length);
-  for (const [index, [label, read]] of resources.entries()) {
+  for (const [index, [zh, en, read]] of resources.entries()) {
     const x = 1 + index * slotWidth;
-    text(x, resourceTop + 1, slotWidth, label, colors.muted, 1, "center");
+    text(x, resourceTop + 1, slotWidth, tr(zh, en), colors.muted, 1, "center");
     text(x, resourceTop + 2, slotWidth, read, colors.accent, 1, "center");
   }
   text(1, height - 3, width - 2, () => {
     const temperature = status?.temperature;
-    if (temperature?.undervoltage) return "供电欠压";
-    if (temperature?.throttled || temperature?.softLimit) return "温控生效";
+    if (temperature?.undervoltage) return tr("供电欠压", "Undervoltage");
+    if (temperature?.throttled || temperature?.softLimit) return tr("温控生效", "Thermal throttling");
     return "";
   }, colors.alert);
   overviewFooter(width, height);
 }
 
 function drawCompact(width: number, height: number) {
-  drawHeader(width, title);
+  drawHeader(width, title());
   if (height >= 4) button(1, 1, width - 2, 1, holidaySummary(), () => openCalendar());
   const lunar = lunarLine();
   const lines = [
     compactClock,
     () => lunar,
-    ...(preferences.showWeather ? [weather, () => status?.weather?.stale ? "显示上次预报" : ""] : []),
+    ...(preferences.showWeather ? [weather, () => status?.weather?.stale ? tr("显示上次预报", "Cached forecast") : ""] : []),
     () => `IP ${status?.network.ipv4 ?? "--"} · ${networkName()}`,
     () => `↑ ${speed(status?.network.txBytesPerSecond)}  ↓ ${speed(status?.network.rxBytesPerSecond)}`,
-    ...resources.map(([name, value]) => () => `${name} ${value()}`),
+    ...resources.map(([zh, en, value]) => () => `${tr(zh, en)} ${value()}`),
   ];
   for (const [index, line] of lines.slice(0, Math.max(0, height - 4)).entries()) {
     text(1, index + 2, width - 2, line, index === 0 ? colors.accent : colors.ink,
       1, "left", undefined, scene, line === weather ? weatherAttribution : undefined);
   }
   if (height >= 4 && width >= 36) overviewFooter(width, height);
-}
-
-const targetNames = ["左上", "右上", "右下", "左下", "中央"];
-const logPath = process.env.MOSSLAMP_TOUCH_LOG;
-
-function logPoint(event: "hit" | "miss", point: Point, target: Point) {
-  if (!logPath) return;
-  const record = JSON.stringify({
-    ts: new Date().toISOString(),
-    event,
-    step: touchStep + 1,
-    target: targetNames[touchStep],
-    x: point.x,
-    y: point.y,
-    targetX: target.x,
-    targetY: target.y,
-    dx: point.x - target.x,
-    dy: point.y - target.y,
-    width: renderer.width,
-    height: renderer.height,
-    attempt,
-  });
-  touchLog = touchLog.then(() => appendFile(logPath, record + "\n")).catch(() => {
-    touchFeedback = "无法写入测试日志";
-    updateValues();
-  });
-}
-
-function handleTouch(event: MouseEvent, bounds: Bounds) {
-  if (event.button !== 0 || touchStep >= targetNames.length) return;
-  event.stopPropagation();
-  event.preventDefault();
-  const pressed = performance.now();
-  if (pressed - lastPress < 180) return;
-  lastPress = pressed;
-  const point = { x: event.x, y: event.y };
-  const target = {
-    x: bounds.x + Math.floor(bounds.width / 2),
-    y: bounds.y + Math.floor(bounds.height / 2),
-  };
-  const hit = point.x >= bounds.x && point.x < bounds.x + bounds.width
-    && point.y >= bounds.y && point.y < bounds.y + bounds.height;
-  logPoint(hit ? "hit" : "miss", point, target);
-  if (!hit) {
-    touchMisses++;
-    touchFeedback = `未命中 · 落点 (${point.x}, ${point.y})`;
-    updateValues();
-    return;
-  }
-  const dx = point.x - target.x;
-  const dy = point.y - target.y;
-  touchMaxOffset = Math.max(touchMaxOffset, Math.hypot(dx, dy));
-  touchFeedback = `已记录 · 偏移 (${dx}, ${dy}) 格`;
-  touchStep++;
-  draw();
-}
-
-function drawTouch(width: number, height: number) {
-  drawHeader(width, "触控落点测试");
-  if (width < 22 || height < 10) {
-    text(1, 2, width - 2, "请放大终端窗口");
-  } else {
-    const area = { x: 0, y: 3, width, height: height - 6 };
-    const targetWidth = width >= 50 ? 9 : 7;
-    const targetHeight = 3;
-    const left = area.x + 1;
-    const right = area.x + area.width - targetWidth - 1;
-    const top = area.y;
-    const bottom = area.y + area.height - targetHeight;
-    const positions = [
-      [left, top], [right, top], [right, bottom], [left, bottom],
-      [Math.floor((width - targetWidth) / 2), Math.floor((height - targetHeight) / 2)],
-    ];
-    const position = positions[touchStep];
-    const bounds = position && { x: position[0], y: position[1], width: targetWidth, height: targetHeight };
-    const press = (event: MouseEvent) => { if (bounds) handleTouch(event, bounds); };
-    box(area.x, area.y, area.width, area.height, colors.panel, { onMouseDown: press });
-    text(1, 1, width - 2, bounds
-      ? `${touchStep + 1} / 5 · 点按${targetNames[touchStep]}目标中心`
-      : `5 / 5 · 最大偏移 ${touchMaxOffset.toFixed(1)} 格`, colors.accent);
-    text(1, height - 3, width - 2, () => `未命中 ${touchMisses} 次${touchFeedback ? " · " + touchFeedback : ""}`, colors.muted);
-    if (bounds) {
-      const tile = box(bounds.x, bounds.y, bounds.width, bounds.height, colors.accent, { onMouseDown: press });
-      text(0, 1, bounds.width, `[${touchStep + 1}]`, colors.onAccent, 1, "center", undefined, tile);
-    }
-  }
-  if (height >= 4) drawFooter(width, height, [
-    ["[B 返回主页]", () => show("home")],
-    ["[R 重测]", resetTouch],
-  ]);
-}
-
-function resetTouch() {
-  attempt++;
-  touchStep = 0;
-  touchMisses = 0;
-  touchMaxOffset = 0;
-  touchFeedback = "";
-  lastPress = -Infinity;
-  draw();
 }
 
 function updateValues() {
@@ -526,6 +425,7 @@ function draw() {
     settingsApp.unmount();
     systemDashboard.unmount();
     colorTest.unmount();
+    touchTest.unmount();
     renderer.root.remove(scene);
     scene.destroyRecursively();
   }
@@ -540,7 +440,7 @@ function draw() {
   if (view === "launcher") launcher.mount(scene, width, height);
   else if (view === "calendar") calendarApp.mount(scene, width, height);
   else if (view === "settings") settingsApp.mount(scene, width, height);
-  else if (view === "touch") drawTouch(width, height);
+  else if (view === "touch") touchTest.mount(scene);
   else if (view === "colors") colorTest.mount(scene, width, height);
   else if (view === "system") {
     systemDashboard.mount(scene, width, height);
@@ -557,16 +457,14 @@ function moveMonth(offset: number, reset = false) {
 }
 
 function show(next: View) {
-  if (next === view && next !== "touch") return;
+  if (next === view) return;
   view = next;
-  if (view === "touch") resetTouch();
-  else {
-    if (view === "system") systemDashboard.reset();
-    if (view === "colors") colorTest.reset();
-    if (view === "settings") settingsApp.reset();
-    draw();
-    if (view === "system") void refresh();
-  }
+  if (view === "touch") touchTest.reset();
+  if (view === "system") systemDashboard.reset();
+  if (view === "colors") colorTest.reset();
+  if (view === "settings") settingsApp.reset();
+  draw();
+  if (view === "system") void refresh();
 }
 
 function openCalendar(date?: CalendarDate) {
@@ -577,24 +475,27 @@ function openCalendar(date?: CalendarDate) {
 function updatePreferences(patch: Partial<Preferences>) {
   const next = { ...preferences, ...patch };
   const themeChanged = next.theme !== preferences.theme;
+  const localeChanged = next.locale !== preferences.locale;
   const weatherChanged = next.showWeather !== preferences.showWeather || next.weatherCity !== preferences.weatherCity;
   preferences = next;
-  preferencesStatus = "正在保存";
+  preferencesStatus = "saving";
   if (weatherChanged && status) status = { ...status, weather: null };
   if (themeChanged) {
     setTheme(next.theme);
     syncTheme();
-    draw();
-  } else settingsApp.update();
+  }
+  if (localeChanged) setLocale(next.locale);
+  if (themeChanged || localeChanged) draw();
+  else settingsApp.update();
   if (weatherChanged) void refresh();
 
   const revision = ++preferencesRevision;
-  const report = (message: string) => {
+  const report = (message: "saved" | "error") => {
     if (closed || revision !== preferencesRevision) return;
     preferencesStatus = message;
     if (view === "settings") settingsApp.update();
   };
-  preferencesWrite = savePreferences(next).then(() => report("已保存"), () => report("设置保存失败"));
+  preferencesWrite = savePreferences(next).then(() => report("saved"), () => report("error"));
 }
 
 function syncTheme() {
@@ -655,8 +556,9 @@ async function quit() {
   settingsApp.unmount();
   systemDashboard.unmount();
   colorTest.unmount();
+  touchTest.unmount();
   renderer.destroy();
-  await Promise.all([renderer.closed, touchLog, preferencesWrite]);
+  await Promise.all([renderer.closed, touchTest.flush(), preferencesWrite]);
 }
 
 process.once("SIGINT", () => { void quit(); });
@@ -668,13 +570,11 @@ renderer.keyInput.on("keypress", ({ name, ctrl, shift }) => {
   if (view === "calendar" && calendarApp.handleKey(name)) return;
   if (view === "settings" && settingsApp.handleKey(name, shift)) return;
   if (view === "colors" && colorTest.handleKey(name)) return;
+  if (view === "touch" && touchTest.handleKey(name)) return;
   if (view === "system" && systemDashboard.handleKey(name, shift)) return;
   if (name === "l" && (view === "home" || view === "launcher")) show(view === "launcher" ? "home" : "launcher");
-  else if (view === "touch" && (name === "escape" || name === "b")) show("home");
-  else if (name === "r") {
-    if (view === "touch") resetTouch();
-    else void refresh();
-  } else if (view === "home") {
+  else if (name === "r") void refresh();
+  else if (view === "home") {
     if (name === "m") openCalendar();
     else if (name === "left") moveMonth(-1);
     else if (name === "right") moveMonth(1);
