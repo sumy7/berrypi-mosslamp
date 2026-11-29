@@ -1,6 +1,7 @@
 import { BoxRenderable, TextRenderable, type CliRenderer, type MouseEvent } from "@opentui/core";
-import { tr } from "../i18n/index.ts";
-import { weatherCities, type Preferences, type WeatherCity } from "../preferences.ts";
+import { localeNames, locales, tr } from "../i18n/index.ts";
+import { weatherLocationLabel } from "../i18n/weather.ts";
+import { weatherCities, type Preferences } from "../preferences.ts";
 import { createChoiceMenu, type ChoiceItem } from "../ui/choice-menu.ts";
 import { colors, themes } from "../ui/theme.ts";
 import { clipText, createWindow } from "../ui/window.ts";
@@ -18,9 +19,6 @@ type Setting =
   | { label: string; kind: "toggle"; field: "showSeconds" | "showWeather" };
 
 const tabCount = 3;
-const englishCityNames: Record<WeatherCity, string> = {
-  system: "System location", beijing: "Beijing", shanghai: "Shanghai", guangzhou: "Guangzhou", chengdu: "Chengdu",
-};
 
 function choice<K extends keyof Preferences>(field: K, label: string,
   values: readonly (ChoiceItem & { value: Preferences[K] })[]): Setting {
@@ -34,28 +32,30 @@ function choice<K extends keyof Preferences>(field: K, label: string,
 
 function settingsFor(tab: number): Setting[] {
   if (tab === 0) return [
-    choice("locale", tr("语言", "Language"), [
-      { value: "zh-CN", label: "简体中文" }, { value: "en", label: "English" },
-    ]),
-    choice("theme", tr("主题", "Theme"), themes.map(({ id, name, palette }) => ({
+    choice("locale", tr("语言", "Language", "語言", "言語"),
+      locales.map((value) => ({ value, label: localeNames[value] }))),
+    choice("theme", tr("主题", "Theme", "主題", "テーマ"), themes.map(({ id, name, palette }) => ({
       value: id,
-      label: tr(name, id === "paper" ? "Paper white" : id === "moss" ? "Moss green" : name),
+      label: tr(name, id === "paper" ? "Paper white" : id === "moss" ? "Moss green" : name, id === "paper" ? "紙白" : id === "moss" ? "苔綠" : name, id === "paper" ? "紙の白" : id === "moss" ? "苔の緑" : name),
       swatches: [palette.paper, palette.forest, palette.button, palette.accent, palette.active],
     }))),
   ];
   if (tab === 1) return [
-    choice("clockFormat", tr("时制", "Clock format"), [
-      { value: "24h", label: tr("24 小时", "24-hour") }, { value: "12h", label: tr("12 小时", "12-hour") },
+    choice("clockFormat", tr("时制", "Clock format", "時間格式", "時刻形式"), [
+      { value: "24h", label: tr("24 小时", "24-hour", "24 小時", "24時間") }, { value: "12h", label: tr("12 小时", "12-hour", "12 小時", "12時間") },
     ]),
-    { kind: "toggle", field: "showSeconds", label: tr("显示秒数", "Show seconds") },
-    choice("weekStart", tr("一周起始日", "Week starts on"), [
-      { value: "sunday", label: tr("星期日", "Sunday") }, { value: "monday", label: tr("星期一", "Monday") },
+    { kind: "toggle", field: "showSeconds", label: tr("显示秒数", "Show seconds", "顯示秒數", "秒を表示") },
+    choice("weekStart", tr("一周起始日", "Week starts on", "每週起始日", "週の開始曜日"), [
+      { value: "sunday", label: tr("星期日", "Sunday", "星期日", "日曜日") }, { value: "monday", label: tr("星期一", "Monday", "星期一", "月曜日") },
     ]),
   ];
   return [
-    { kind: "toggle", field: "showWeather", label: tr("显示天气", "Show weather") },
-    choice("weatherCity", tr("天气城市", "Weather city"), weatherCities.map(({ id, label }) => ({
-      value: id, label: tr(label, englishCityNames[id]),
+    { kind: "toggle", field: "showWeather", label: tr("显示天气", "Show weather", "顯示天氣", "天気を表示") },
+    choice("weatherCity", tr("天气城市", "Weather city", "天氣城市", "天気の表示地域"), weatherCities.map(({ id, label }) => ({
+      value: id,
+      label: id === "system"
+        ? tr(label, "System location", "系統設定", "システム設定")
+        : weatherLocationLabel(label),
     }))),
   ];
 }
@@ -90,7 +90,7 @@ export function createSettingsApp(renderer: CliRenderer, actions: Actions) {
       caption.content = clipText((active ? "› " : "  ") + setting.label, caption.width);
       const label = setting.kind === "choice"
         ? setting.choices[setting.selected(preferences)]?.label ?? ""
-        : preferences[setting.field] ? tr("开启", "On") : tr("关闭", "Off");
+        : preferences[setting.field] ? tr("开启", "On", "開啟", "オン") : tr("关闭", "Off", "關閉", "オフ");
       value.content = clipText(label, value.width);
     }
     renderer.requestRender();
@@ -190,15 +190,15 @@ export function createSettingsApp(renderer: CliRenderer, actions: Actions) {
     height = lines;
     const compact = width < 28 || height < 9;
     frame = createWindow(renderer, parent, width, height, {
-      title: tr("设置", "Settings"),
+      title: tr("设置", "Settings", "設定", "設定"),
       status: actions.status(),
-      tabs: compact ? [] : [tr("1 外观", "1 Appearance"), tr("2 时钟", "2 Clock"), tr("3 天气", "3 Weather")]
+      tabs: compact ? [] : [tr("1 外观", "1 Appearance", "1 外观", "1 外観"), tr("2 时钟", "2 Clock", "2 時鐘", "2 時計"), tr("3 天气", "3 Weather", "3 天氣", "3 天気")]
         .map((label, index) => ({ label, action: () => changeTab(index) })),
       activeTab: tab,
       back: actions.back,
     });
     if (compact && frame.bodyHeight > 0 && width > 2) {
-      text(frame.body, 1, 0, width - 2, tr("请放大终端", "Enlarge the terminal"), colors.ink);
+      text(frame.body, 1, 0, width - 2, tr("请放大终端", "Enlarge the terminal", "請放大終端機", "端末を拡大してください"), colors.ink);
     } else drawRows();
   }
 

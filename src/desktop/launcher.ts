@@ -1,5 +1,6 @@
 import { BoxRenderable, TextRenderable, type CliRenderer, type MouseEvent } from "@opentui/core";
 import { tr } from "../i18n/index.ts";
+import { createChoiceMenu } from "../ui/choice-menu.ts";
 import { colors } from "../ui/theme.ts";
 import { clipText, createWindow } from "../ui/window.ts";
 
@@ -9,6 +10,7 @@ type LauncherApp = {
   readonly description: () => string;
   readonly shortcut: string;
   readonly open: () => void;
+  readonly confirm?: () => string;
 };
 type Bounds = { left: number; top: number; width: number; height: number };
 type Card = Bounds & { row: number };
@@ -16,12 +18,19 @@ type Card = Bounds & { row: number };
 export function createLauncher(renderer: CliRenderer, apps: readonly LauncherApp[], back: () => void) {
   let owner: BoxRenderable | null = null;
   let page: BoxRenderable | null = null;
+  let dialog: ReturnType<typeof createChoiceMenu> | null = null;
   let columns = 0;
   let rows = 0;
   let selected = 0;
   let cards: Card[] = [];
 
+  function closeDialog() {
+    dialog?.destroy();
+    dialog = null;
+  }
+
   function clear() {
+    closeDialog();
     if (!page) return;
     page.parent?.remove(page);
     page.destroyRecursively();
@@ -63,7 +72,21 @@ export function createLauncher(renderer: CliRenderer, apps: readonly LauncherApp
     const app = apps[index];
     if (!app) return false;
     selected = index;
-    app.open();
+    if (!app.confirm) {
+      app.open();
+    } else if (page && cards.length > 0) {
+      draw();
+      dialog = createChoiceMenu(renderer, page, columns, rows, {
+        title: app.confirm(),
+        items: [{ label: tr("取消", "Cancel", "取消", "キャンセル") }, { label: app.title() }],
+        selected: 0,
+        cancel: closeDialog,
+        select: (choice) => {
+          closeDialog();
+          if (choice === 1) app.open();
+        },
+      });
+    }
     return true;
   }
 
@@ -72,11 +95,11 @@ export function createLauncher(renderer: CliRenderer, apps: readonly LauncherApp
     clear();
     cards = [];
     const window = createWindow(renderer, owner, columns, rows, {
-      title: tr("启动器", "Launcher"), back,
+      title: tr("启动器", "Launcher", "啟動器", "ランチャー"), back,
     });
     page = window.root;
     if (columns < 34 || rows < 10) {
-      if (window.bodyHeight > 0) text(window.body, 1, 0, columns - 2, tr("请放大终端", "Enlarge the terminal"), colors.ink);
+      if (window.bodyHeight > 0) text(window.body, 1, 0, columns - 2, tr("请放大终端", "Enlarge the terminal", "請放大終端機", "端末を拡大してください"), colors.ink);
       renderer.requestRender();
       return;
     }
@@ -135,6 +158,10 @@ export function createLauncher(renderer: CliRenderer, apps: readonly LauncherApp
 
   function handleKey(name: string): boolean {
     const key = name.toLowerCase();
+    if (dialog) {
+      dialog.handleKey(key);
+      return true;
+    }
     if (key === "escape" || key === "b") {
       back();
       return true;

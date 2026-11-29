@@ -27,7 +27,7 @@ export function createTouchTest(renderer: CliRenderer, back: () => void) {
 
   function updateFeedback() {
     if (!feedbackText) return;
-    const message = tr(`未命中 ${misses} 次`, `Misses: ${misses}`) + (feedback ? " · " + feedback : "");
+    const message = tr(`未命中 ${misses} 次`, `Misses: ${misses}`, `未命中 ${misses} 次`, `失敗 ${misses} 回`) + (feedback ? " · " + feedback : "");
     feedbackText.content = clipText(message, renderer.width - 2);
   }
 
@@ -40,7 +40,7 @@ export function createTouchTest(renderer: CliRenderer, back: () => void) {
       width: renderer.width, height: renderer.height, attempt,
     });
     touchLog = touchLog.then(() => appendFile(logPath, record + "\n")).catch(() => {
-      feedback = tr("无法写入测试日志", "Could not write the test log");
+      feedback = tr("无法写入测试日志", "Could not write the test log", "無法寫入測試日誌", "テストログを書き込めません");
       updateFeedback();
     });
   }
@@ -60,14 +60,14 @@ export function createTouchTest(renderer: CliRenderer, back: () => void) {
     logPoint(hit ? "hit" : "miss", point, target);
     if (!hit) {
       misses++;
-      feedback = tr(`未命中 · 落点 (${point.x}, ${point.y})`, `Miss at (${point.x}, ${point.y})`);
+      feedback = tr(`未命中 · 落点 (${point.x}, ${point.y})`, `Miss at (${point.x}, ${point.y})`, `未命中 · 觸控位置 (${point.x}, ${point.y})`, `範囲外 · タップ位置 (${point.x}, ${point.y})`);
       updateFeedback();
       return;
     }
     const dx = point.x - target.x;
     const dy = point.y - target.y;
     maxOffset = Math.max(maxOffset, Math.hypot(dx, dy));
-    feedback = tr(`已记录 · 偏移 (${dx}, ${dy}) 格`, `Offset (${dx}, ${dy}) cells`);
+    feedback = tr(`已记录 · 偏移 (${dx}, ${dy}) 格`, `Offset (${dx}, ${dy}) cells`, `已記錄 · 偏移 (${dx}, ${dy}) 格`, `記録済み · ずれ (${dx}, ${dy}) マス`);
     step++;
     draw();
   }
@@ -93,15 +93,15 @@ export function createTouchTest(renderer: CliRenderer, back: () => void) {
     if (!parent) return;
     const { width, height } = renderer;
     window = createWindow(renderer, parent, width, height, {
-      title: tr("触控落点测试", "Touch Test"),
+      title: tr("触控落点测试", "Touch Test", "觸控落點測試", "タッチ位置テスト"),
       back,
       menu: [
-        { label: tr("[R 重测]", "[R Reset]"), action: reset },
+        { label: tr("[R 重测]", "[R Reset]", "[R 重測]", "[R やり直す]"), action: reset },
       ],
     });
     const { body, bodyHeight, bodyTop } = window;
     if (width < 22 || bodyHeight < 7) {
-      if (width > 2 && bodyHeight > 0) text(body, 1, 0, width - 2, tr("请放大终端窗口", "Enlarge the terminal"), colors.ink);
+      if (width > 2 && bodyHeight > 0) text(body, 1, 0, width - 2, tr("请放大终端窗口", "Enlarge the terminal", "請放大終端機視窗", "端末ウィンドウを拡大してください"), colors.ink);
       renderer.requestRender();
       return;
     }
@@ -121,8 +121,9 @@ export function createTouchTest(renderer: CliRenderer, back: () => void) {
     });
     body.add(area);
     const instruction = bounds
-      ? tr(`${step + 1} / 5 · 点按${targets[step][0]}目标中心`, `${step + 1} / 5 · Tap the ${targets[step][1]} target`)
-      : tr(`5 / 5 · 最大偏移 ${maxOffset.toFixed(1)} 格`, `5 / 5 · Max offset: ${maxOffset.toFixed(1)} cells`);
+      ? tr(`${step + 1} / 5 · 点按${targets[step][0]}目标中心`, `${step + 1} / 5 · Tap the ${targets[step][1]} target`, `${step + 1} / 5 · 點按${targets[step][0]}目標中心`, `${step + 1} / 5 · ${targets[step][0]}の目印の中心をタップ`)
+      : tr(`5 / 5 · 最大偏移 ${maxOffset.toFixed(1)} 格`, `5 / 5 · Max offset: ${maxOffset.toFixed(1)} cells`,
+        `5 / 5 · 最大偏移 ${maxOffset.toFixed(1)} 格`, `5 / 5 · 最大のずれ ${maxOffset.toFixed(1)} マス`);
     text(body, 1, 0, width - 2, instruction, colors.accent);
     feedbackText = text(body, 1, bodyHeight - 1, width - 2, "", colors.muted);
     updateFeedback();
