@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
+import { RGBA } from "@opentui/core";
 import { testRender } from "@opentui/react/test-utils";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { act, createElement } from "react";
 import { useCalendar } from "../src/apps/calendar/navigation.ts";
+import { palette, paper } from "../src/apps/drawing/tools.ts";
 import { bouncePosition } from "../src/apps/pet/model.ts";
 import { App } from "../src/desktop/app.tsx";
 import { createI18n } from "../src/i18n/index.ts";
@@ -16,7 +18,7 @@ async function renderDesktop(quit: () => void = () => {}) {
   const initialCalendar = useCalendar.getState();
   const i18n = await createI18n(initial.preferences.locale);
   const terminal = await testRender(createElement(App, { i18n, quit }), {
-    width: 84, height: 25, useMouse: true, useKittyKeyboard: null, exitOnCtrlC: false,
+    width: 84, height: 25, useMouse: true, enableMouseMovement: false, useKittyKeyboard: null, exitOnCtrlC: false,
   });
 
   async function frame() {
@@ -55,7 +57,7 @@ test("desktop routes keyboard and mouse input through React views and the exit d
     expect(await key("q")).toContain("关闭苔灯并回到桌面？");
     expect(await key("RETURN")).toContain("启动器");
     expect(quits).toBe(0);
-    await key("q");
+    expect(await key("8")).toContain("关闭苔灯并回到桌面？");
     await key("ARROW_DOWN");
     await key("RETURN");
     expect(quits).toBe(1);
@@ -114,6 +116,76 @@ test("the desktop calendar widget pages independently and opens the selected dat
 
     expect(await key("b")).toContain("2026年 12月");
     expect(await key("0")).toContain("2026年 11月");
+  } finally {
+    await dispose();
+  }
+});
+
+test("drawing handles touch swatches, continuous strokes, brush sizes, and erasing", async () => {
+  const { terminal, frame, key, dispose } = await renderDesktop();
+  const mouse = terminal.mockMouse;
+  const red = RGBA.fromHex(palette[1].fill);
+  const blue = RGBA.fromHex(palette[4].fill);
+  const blank = RGBA.fromHex(paper);
+
+  function backgroundAt(x: number, y: number) {
+    let column = 0;
+    for (const span of terminal.captureSpans().lines[y].spans) {
+      column += span.width;
+      if (x < column) return span.bg.toInts();
+    }
+    throw new Error(`No cell at (${x}, ${y})`);
+  }
+
+  async function click(x: number, y: number) {
+    await act(async () => { await mouse.click(x, y); });
+    return frame();
+  }
+
+  async function stroke(from: number, to: number, row: number) {
+    await act(async () => {
+      await mouse.pressDown(from, row);
+      await mouse.emitMouseEvent("drag", to, row);
+      await mouse.release(to, row);
+    });
+    await frame();
+  }
+
+  try {
+    await frame();
+    expect(await key("l")).toContain("触屏画笔和橡皮");
+    expect(await click(70, 11)).toContain("绘图");
+    expect(backgroundAt(10, 10)).toEqual(blank.toInts());
+
+    expect(await click(15, 1)).toContain("红色画笔");
+    await stroke(10, 22, 10);
+    for (let column = 10; column <= 22; column++) {
+      expect(backgroundAt(column, 10)).toEqual(red.toInts());
+    }
+    expect(backgroundAt(16, 9)).toEqual(blank.toInts());
+
+    await click(49, 1);
+    expect(await click(65, 3)).toContain("蓝色画笔 · 粗");
+    await click(40, 14);
+    expect(backgroundAt(40, 13)).toEqual(blue.toInts());
+    expect(backgroundAt(40, 15)).toEqual(blue.toInts());
+
+    await act(async () => { terminal.resize(36, 12); });
+    await frame();
+    expect(backgroundAt(10, 8)).toEqual(red.toInts());
+    await act(async () => { terminal.resize(84, 25); });
+    await frame();
+    expect(backgroundAt(40, 14)).toEqual(blue.toInts());
+
+    expect(await click(75, 1)).toContain("橡皮 · 粗");
+    await stroke(10, 22, 10);
+    expect(backgroundAt(16, 10)).toEqual(blank.toInts());
+    expect(backgroundAt(40, 14)).toEqual(blue.toInts());
+
+    await click(40, 23);
+    await key("l");
+    expect(await key("p")).toContain("绘图");
+    expect(backgroundAt(40, 14)).toEqual(blue.toInts());
   } finally {
     await dispose();
   }
@@ -196,7 +268,7 @@ test("the Pet app saves its settings, animates on the desktop, and opens a dismi
       await act(async () => { await terminal.mockMouse.click(12, 16); });
       expect(await frame()).toContain("启动器");
 
-      await key("e");
+      expect(await key("7")).toContain("在桌面显示");
       await key("ARROW_DOWN");
       expect(await key("RETURN")).toContain("苔灯看板娘");
       await key("ARROW_DOWN");

@@ -1,0 +1,22 @@
+{
+  "launcher": {
+    "title": "繪圖",
+    "description": "觸控畫筆和橡皮擦"
+  },
+  "eraser": "橡皮擦",
+  "brushStatus": "{{color}}畫筆 · {{size}}",
+  "eraserStatus": "橡皮擦 · {{size}}",
+  "colors": {
+    "black": "黑色",
+    "red": "紅色",
+    "amber": "琥珀色",
+    "green": "綠色",
+    "blue": "藍色",
+    "purple": "紫色"
+  },
+  "sizes": {
+    "fine": "細",
+    "medium": "中",
+    "thick": "粗"
+  }
+}
