@@ -45,6 +45,14 @@ const clockDigits = [
   ["███", "█  ", "███", "█ █", "███"], ["███", "  █", "  █", " █ ", " █ "],
   ["███", "█ █", "███", "█ █", "███"], ["███", "█ █", "███", "  █", "███"],
 ];
+const secondDigits = clockDigits.map((digit) => {
+  const rows = ["   ", ...digit];
+  const halfBlocks = [" ", "▄", "▀", "█"];
+  return [0, 2, 4].map((row) => [...rows[row]].map((top, column) => {
+    const bottom = rows[row + 1][column];
+    return halfBlocks[Number(top === "█") * 2 + Number(bottom === "█")];
+  }).join(""));
+});
 
 const renderer = await createCliRenderer({
   backgroundColor: colors.paper,
@@ -291,14 +299,19 @@ function clock() {
   ).join(" ")).join("\n");
 }
 
+function clockSeconds() {
+  const { second } = clockParts();
+  return [0, 1, 2].map((row) => [...second].map((digit) => secondDigits[Number(digit)][row]).join(" ")).join("\n");
+}
+
 function drawClock(x: number, y: number, width: number) {
   const timeWidth = 17;
-  const secondsWidth = 2;
+  const secondsWidth = 7;
   const totalWidth = timeWidth + (preferences.showSeconds ? 1 + secondsWidth : 0);
   const start = x + Math.floor((width - totalWidth) / 2);
   text(start, y, timeWidth, clock, colors.accent, 5);
   if (preferences.showSeconds) {
-    text(start + timeWidth + 1, y + 4, secondsWidth, () => clockParts().second, colors.accent);
+    text(start + timeWidth + 1, y + 2, secondsWidth, clockSeconds, colors.accent, 3);
   }
   const lunar = lunarLine();
   text(x, y + 5, width, () => [clockParts().dayPeriod, lunar].filter(Boolean).join(" · "), colors.muted, 1, "center");
