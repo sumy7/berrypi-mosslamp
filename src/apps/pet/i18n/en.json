@@ -1,0 +1,10 @@
+{
+  "launcher": { "title": "Pet", "description": "Desktop animation and screensaver" },
+  "showOnDesktop": "Show on desktop",
+  "choosePet": "Choose pet",
+  "startSaver": "Start screensaver",
+  "pets": {
+    "mosslamp": "Mosslamp mascot",
+    "raspberrypi": "Raspberry Pi logo"
+  }
+}

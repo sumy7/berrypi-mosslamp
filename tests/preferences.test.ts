@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadPreferences, savePreferences } from "../src/preferences.ts";
 
-test("existing settings gain a default locale and preserve the selected language when saved", async () => {
+test("existing settings gain default locale and pet settings, and preserve saved choices", async () => {
   const previousPath = process.env.MOSSLAMP_PREFERENCES_PATH;
   const directory = await mkdtemp(join(tmpdir(), "mosslamp-preferences-"));
   const path = join(directory, "preferences.json");
@@ -18,19 +18,20 @@ test("existing settings gain a default locale and preserve the selected language
     showWeather: false,
     weatherCity: "shanghai",
   };
+  const petDefaults = { showPet: false, pet: "mosslamp" };
 
   try {
     await writeFile(path, JSON.stringify(existing));
     const loaded = await loadPreferences();
-    expect(loaded).toEqual({ ...existing, locale: "zh-CN" });
+    expect(loaded).toEqual({ ...existing, ...petDefaults, locale: "zh-CN" });
 
     for (const locale of ["zh-TW", "ja", "en"] as const) {
-      await savePreferences({ ...loaded, locale });
-      expect(await loadPreferences()).toEqual({ ...existing, locale });
+      await savePreferences({ ...loaded, locale, showPet: true, pet: "raspberrypi" });
+      expect(await loadPreferences()).toEqual({ ...existing, locale, showPet: true, pet: "raspberrypi" });
     }
 
-    await writeFile(path, JSON.stringify({ ...existing, locale: "fr" }));
-    expect(await loadPreferences()).toEqual({ ...existing, locale: "zh-CN" });
+    await writeFile(path, JSON.stringify({ ...existing, locale: "fr", showPet: "false", pet: "unknown" }));
+    expect(await loadPreferences()).toEqual({ ...existing, ...petDefaults, locale: "zh-CN" });
   } finally {
     if (previousPath === undefined) delete process.env.MOSSLAMP_PREFERENCES_PATH;
     else process.env.MOSSLAMP_PREFERENCES_PATH = previousPath;

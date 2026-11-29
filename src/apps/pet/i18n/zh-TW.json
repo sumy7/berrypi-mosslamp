@@ -1,0 +1,10 @@
+{
+  "launcher": { "title": "寵物", "description": "桌面動畫和螢幕保護程式" },
+  "showOnDesktop": "在桌面顯示",
+  "choosePet": "選擇寵物",
+  "startSaver": "啟動全螢幕保護",
+  "pets": {
+    "mosslamp": "苔燈看板娘",
+    "raspberrypi": "樹莓派標誌"
+  }
+}
