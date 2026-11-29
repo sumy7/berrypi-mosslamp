@@ -1,125 +1,19 @@
-import type { TFunction } from "i18next";
-import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import { holidayCountdown, monthDays, type CalendarDate } from "../calendar.ts";
-import { englishMonthName, holidayLabel, lunarLabels } from "../i18n/calendar.ts";
-import { resolveLocale } from "../i18n/locales.ts";
-import { weatherLocationLabel } from "../i18n/weather.ts";
-import type { Status } from "../system/status.ts";
+import { calendarApp, handleCalendarWidgetKey } from "../apps/calendar/index.ts";
+import { clockApp } from "../apps/clock/index.ts";
+import { systemApp } from "../apps/system/index.ts";
+import type { ScreenProps } from "../apps/types.ts";
+import { weatherApp } from "../apps/weather/index.ts";
 import { useAppKeys, useTheme } from "../ui/hooks.ts";
-import { Button, Label, position, press } from "../ui/primitives.tsx";
-import { clockFace, clockParts, formatDateLine, secondsFace } from "./clock.ts";
+import { Button, Label, position } from "../ui/primitives.tsx";
 import { useDesktop } from "./store.ts";
 
-const weatherAttribution = "https://open-meteo.com/en/licence";
+const { month: CalendarWidget } = calendarApp.widgets;
+const { clock: ClockWidget } = clockApp.widgets;
+const { weather: WeatherWidget } = weatherApp.widgets;
+const { network: NetworkWidget, resources: ResourcesWidget, sampling: SamplingWidget, thermal: ThermalWidget } = systemApp.widgets;
 
-function number(value: number | null | undefined, suffix = "", decimals = 0) {
-  return value != null && Number.isFinite(value) ? value.toFixed(decimals) + suffix : "--";
-}
-
-function speed(value: number | null | undefined) {
-  if (value == null) return "--";
-  if (value < 1000) return number(value, "B/s");
-  if (value < 1_000_000) return number(value / 1000, "KB/s", 1);
-  return number(value / 1_000_000, "MB/s", 1);
-}
-
-function weatherCondition(t: TFunction, code: number) {
-  if (code === 0) return t("weather.conditions.clear");
-  if (code === 1) return t("weather.conditions.mostlyClear");
-  if (code === 2) return t("weather.conditions.partlyCloudy");
-  if (code === 3) return t("weather.conditions.overcast");
-  if (code === 45 || code === 48) return t("weather.conditions.fog");
-  if (code >= 95) return t("weather.conditions.thunderstorms");
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return t("weather.conditions.snow");
-  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return t("weather.conditions.rain");
-  return "";
-}
-
-function networkName(t: TFunction, status: Status | null) {
-  if (!status) return "--";
-  const { connected, kind } = status.network;
-  if (!connected) return t("home.network.offline");
-  if (kind === "wifi") return "Wi-Fi";
-  return kind === "ethernet" ? t("home.network.ethernet") : t("home.network.connected");
-}
-
-function statusLine(t: TFunction, status: Status | null, now: Date, samplingAvailable: boolean, polling: boolean) {
-  if (samplingAvailable && status && now.getTime() - Date.parse(status.sampledAt) <= 10_000) return "";
-  if (status) return t("home.status.lastReadings");
-  return polling
-    ? t("home.status.reading")
-    : t("home.status.unavailable");
-}
-
-function holidaySummary(t: TFunction, today: CalendarDate) {
-  const next = holidayCountdown(today);
-  if (!next) return t("home.noHoliday");
-  const name = holidayLabel(t, next.holiday.name);
-  if (next.days === 0) return t("home.holidayToday", { name });
-  return t("home.holidayCountdown", { name, days: next.days });
-}
-
-const MiniCalendar = memo(function MiniCalendar({ x, y, width, height, summary }: { x: number; y: number; width: number; height: number; summary: string }) {
-  const { t, i18n } = useTranslation();
-  const colors = useTheme();
-  const today = useDesktop((state) => state.today);
-  const monthOffset = useDesktop((state) => state.monthOffset);
-  const mondayFirst = useDesktop((state) => state.preferences.weekStart === "monday");
-  const openCalendar = useDesktop((state) => state.openCalendar);
-  const moveMonth = useDesktop((state) => state.moveMonth);
-  const monthStart = new Date(Date.UTC(today.year, today.month - 1 + monthOffset, 1));
-  const year = monthStart.getUTCFullYear();
-  const month = monthStart.getUTCMonth() + 1;
-  const firstWeekday = (monthStart.getUTCDay() + (mondayFirst ? 6 : 0)) % 7;
-  const days = monthDays(year, month);
-  const contentWidth = width - 2;
-  const contentHeight = height - 2;
-  const firstColumn = Math.floor((contentWidth - 21) / 2);
-  const weekStep = height >= 17 ? 2 : 1;
-  const openMonth = () => openCalendar(monthOffset === 0 ? today : { year, month, day: 1 });
-  const weekHeader = mondayFirst
-    ? t("home.weekHeader.monday")
-    : t("home.weekHeader.sunday");
-  const lastDateRow = 2 + Math.floor((firstWeekday + days - 1) / 7) * weekStep + weekStep - 1;
-
-  return (
-    <box {...position(x, y, width, height)} backgroundColor={colors.panel} border borderColor={colors.line} onMouseDown={press(openMonth)}>
-      <box {...position(0, 0, contentWidth, contentHeight)} backgroundColor={colors.panel}>
-        <Button x={0} y={0} width={3} height={1} fill={colors.button} fg={colors.chromeText} action={() => moveMonth(-1)}>‹</Button>
-        <Button x={contentWidth - 3} y={0} width={3} height={1} fill={colors.button} fg={colors.chromeText} action={() => moveMonth(1)}>›</Button>
-        <Label x={3} width={contentWidth - 6} fg={colors.accent} align="center">
-          {t("home.monthLabel", { year, month, monthName: englishMonthName(month) })}
-        </Label>
-        <Label x={firstColumn} y={1} width={21} fg={colors.muted}>{weekHeader}</Label>
-        {Array.from({ length: days }, (_, index) => {
-          const day = index + 1;
-          const slot = firstWeekday + index;
-          const isToday = monthOffset === 0 && day === today.day;
-          return (
-            <box key={day} {...position(firstColumn + slot % 7 * 3, 2 + Math.floor(slot / 7) * weekStep, 3, weekStep)}
-              backgroundColor={colors.panel} onMouseDown={press(() => openCalendar({ year, month, day }))}>
-              <Label width={2} fg={isToday ? colors.onAccent : colors.ink} bg={isToday ? colors.accent : undefined}>
-                {String(day).padStart(2, " ")}
-              </Label>
-            </box>
-          );
-        })}
-        {lastDateRow < contentHeight - 2 && <>
-          <Button x={0} y={contentHeight - 2} width={i18n.resolvedLanguage === "en" ? 12 : 10} height={1} fill={colors.button} fg={colors.chromeText} action={openMonth}>
-            {t("home.calendarButton")}
-          </Button>
-          {monthOffset !== 0 && <Button x={contentWidth - 8} y={contentHeight - 2} width={8} height={1} fill={colors.button} fg={colors.chromeText} action={() => moveMonth("reset")}>
-            {t("home.currentMonth")}
-          </Button>}
-        </>}
-        <Label y={contentHeight - 1} width={contentWidth} fg={colors.accent} align="center">{summary}</Label>
-      </box>
-    </box>
-  );
-});
-
-function Footer({ width, height }: { width: number; height: number }) {
+function Footer({ width, height }: ScreenProps) {
   const { t } = useTranslation();
   const colors = useTheme();
   const show = useDesktop((state) => state.show);
@@ -137,116 +31,68 @@ function Footer({ width, height }: { width: number; height: number }) {
   );
 }
 
-function alerts(t: TFunction, status: Status | null) {
-  if (status?.temperature.undervoltage) return t("home.alerts.undervoltage");
-  if (status?.temperature.throttled || status?.temperature.softLimit) return t("home.alerts.thermalThrottling");
-  return "";
-}
-
-export function Home({ width, height }: { width: number; height: number }) {
-  const { t, i18n } = useTranslation();
+function OverviewWidgets({ width, height }: ScreenProps) {
   const colors = useTheme();
-  const show = useDesktop((state) => state.show);
-  const openCalendar = useDesktop((state) => state.openCalendar);
-  const moveMonth = useDesktop((state) => state.moveMonth);
-  const now = useDesktop((state) => state.now);
-  const today = useDesktop((state) => state.today);
-  const preferences = useDesktop((state) => state.preferences);
-  const status = useDesktop((state) => state.status);
-  const polling = useDesktop((state) => state.polling);
-  const samplingAvailable = useDesktop((state) => state.samplingAvailable);
-
-  useAppKeys(({ name }) => {
-    if (name === "l") show("launcher");
-    else if (name === "m") openCalendar();
-    else if (name === "left") moveMonth(-1);
-    else if (name === "right") moveMonth(1);
-    else if (name === "0") moveMonth("reset");
-    else return false;
-    return true;
-  });
-
-  const overview = width >= 52 && height >= 20;
-  const rightWidth = Math.min(22, Math.floor(width / 2));
-  const locale = resolveLocale(i18n.resolvedLanguage);
-  const { hour, minute, second, dayPeriod } = clockParts(now, locale, preferences.clockFormat);
-  const time = preferences.showSeconds ? `${hour}:${minute}:${second}` : `${hour}:${minute}`;
-  const dateLabel = formatDateLine(now, locale, t);
-  const lunar = lunarLabels(t, locale, today);
-  const lunarLabel = lunar ? t("home.lunarDate", { date: lunar.label }) : "";
-  const summary = holidaySummary(t, today);
-  const forecast = status?.weather;
-  const weather = forecast
-    ? [weatherLocationLabel(t, forecast.location), weatherCondition(t, forecast.code), number(forecast.temperatureC, "°C", 1)].filter(Boolean).join(" · ")
-    : t("weather.unavailable");
-  const cached = forecast?.stale ? t("weather.cachedForecast") : "";
-  const ip = `IP ${status?.network.ipv4 ?? "--"} · ${networkName(t, status)}`;
-  const rates = `↑ ${speed(status?.network.txBytesPerSecond)}  ↓ ${speed(status?.network.rxBytesPerSecond)}`;
-  const resources = [
-    ["CPU", number(status?.cpu.percent, "%")],
-    [t("home.resources.memory"), number(status?.memory.percent, "%")],
-    [t("home.resources.disk"), number(status?.disk.percent, "%")],
-    [t("home.resources.temperature"), number(status?.temperature.celsius, "°C", 1)],
-  ];
-  const weatherLink = forecast ? weatherAttribution : undefined;
-
   const panelTop = 3;
   const resourceTop = height - 6;
   const panelHeight = resourceTop - panelTop;
   const calendarWidth = Math.max(23, Math.floor((width - 3) * 0.44));
   const clockWidth = width - calendarWidth - 3;
-  const clockY = panelTop + Math.max(2, Math.floor((panelHeight - 8) / 2));
-  const clockStart = 2 + Math.floor((clockWidth - 2 - (preferences.showSeconds ? 25 : 17)) / 2);
-  const slotWidth = Math.floor((width - 2) / resources.length);
+  return (
+    <>
+      <NetworkWidget x={0} y={1} width={width} height={1} mode="overview" />
+      <box {...position(1, panelTop, clockWidth, panelHeight)} backgroundColor={colors.panel} border borderColor={colors.line} />
+      <ClockWidget x={2} y={panelTop} width={clockWidth - 2} height={panelHeight} mode="overview" />
+      <WeatherWidget x={2} y={resourceTop - 3} width={clockWidth - 2} height={2} mode="overview" />
+      <CalendarWidget x={clockWidth + 2} y={panelTop} width={calendarWidth} height={panelHeight} mode="overview" />
+      <ResourcesWidget x={1} y={resourceTop + 1} width={width - 2} height={3} mode="overview" />
+      <ThermalWidget x={1} y={height - 3} width={width - 2} height={1} mode="overview" />
+    </>
+  );
+}
+
+function CompactWidgets({ width, height }: ScreenProps) {
+  const showWeather = useDesktop((state) => state.preferences.showWeather);
+  const widgets = [
+    { id: "clock", Widget: ClockWidget, rows: 2 },
+    ...(showWeather ? [{ id: "weather", Widget: WeatherWidget, rows: 2 }] : []),
+    { id: "network", Widget: NetworkWidget, rows: 2 },
+    { id: "resources", Widget: ResourcesWidget, rows: 4 },
+  ];
+  let y = 2;
+  return (
+    <>
+      {height >= 4 && <CalendarWidget x={1} y={1} width={width - 2} height={1} mode="compact" />}
+      {widgets.map(({ id, Widget, rows }) => {
+        const top = y;
+        y += rows;
+        const visible = Math.min(rows, height - 2 - top);
+        return visible > 0 && <Widget key={id} x={1} y={top} width={width - 2} height={visible} mode="compact" />;
+      })}
+    </>
+  );
+}
+
+export function Home({ width, height }: ScreenProps) {
+  const { t } = useTranslation();
+  const colors = useTheme();
+  const show = useDesktop((state) => state.show);
+  const overview = width >= 52 && height >= 20;
+  const rightWidth = Math.min(22, Math.floor(width / 2));
+
+  useAppKeys(({ name }) => {
+    if (name !== "l") return handleCalendarWidgetKey(name);
+    show("launcher");
+    return true;
+  });
 
   return (
     <>
       <box {...position(0, 0, width, 1)} backgroundColor={colors.forest}>
-        <Label x={1} width={width - rightWidth - 1} fg={colors.chromeText}>
-          {t("home.title")}
-        </Label>
-        <Label x={width - rightWidth} width={rightWidth - 1} fg={colors.chromeText} align="right">
-          {statusLine(t, status, now, samplingAvailable, polling)}
-        </Label>
+        <Label x={1} width={width - rightWidth - 1} fg={colors.chromeText}>{t("home.title")}</Label>
+        <SamplingWidget x={width - rightWidth} y={0} width={rightWidth - 1} height={1} mode={overview ? "overview" : "compact"} />
       </box>
-      {overview ? <>
-        <Label x={1} y={1} width={width - 27} fg={colors.accent}>{ip}</Label>
-        <Label x={width - 25} y={1} width={24} fg={colors.muted} align="right">{rates}</Label>
-        <box {...position(1, panelTop, clockWidth, panelHeight)} backgroundColor={colors.panel} border borderColor={colors.line} />
-        <Label x={2} y={panelTop + 1} width={clockWidth - 2} fg={colors.muted} align="center">{dateLabel}</Label>
-        <Label x={clockStart} y={clockY} width={17} height={5} fg={colors.accent}>{clockFace(hour, minute)}</Label>
-        {preferences.showSeconds && <Label x={clockStart + 18} y={clockY + 2} width={7} height={3} fg={colors.accent}>{secondsFace(second)}</Label>}
-        <Label x={2} y={clockY + 5} width={clockWidth - 2} fg={colors.muted} align="center">
-          {[dayPeriod, lunarLabel].filter(Boolean).join(" · ")}
-        </Label>
-        {preferences.showWeather && <>
-          <Label x={2} y={panelTop + panelHeight - 3} width={clockWidth - 2} fg={colors.ink} align="center" href={weatherLink}>{weather}</Label>
-          <Label x={2} y={panelTop + panelHeight - 2} width={clockWidth - 2} fg={colors.muted} align="center">{cached}</Label>
-        </>}
-        <MiniCalendar x={clockWidth + 2} y={panelTop} width={calendarWidth} height={panelHeight} summary={summary} />
-        <box {...position(1, resourceTop + 1, width - 2, 3)} backgroundColor={colors.marker}>
-          {resources.map(([label, value], index) => (
-            <box key={index} {...position(index * slotWidth, 0, slotWidth, 2)}>
-              <Label width={slotWidth} fg={colors.muted} align="center">{label}</Label>
-              <Label y={1} width={slotWidth} fg={colors.accent} align="center">{value}</Label>
-            </box>
-          ))}
-        </box>
-        <Label x={1} y={height - 3} width={width - 2} fg={colors.alert}>{alerts(t, status)}</Label>
-      </> : <>
-        {height >= 4 && <Button x={1} y={1} width={width - 2} height={1} fill={colors.button} fg={colors.chromeText} action={() => openCalendar()}>
-          {summary}
-        </Button>}
-        {[
-          { label: [dayPeriod, time, dateLabel].filter(Boolean).join("  ") },
-          { label: lunarLabel },
-          ...(preferences.showWeather ? [{ label: weather, href: weatherLink }, { label: cached }] : []),
-          { label: ip }, { label: rates },
-          ...resources.map(([label, value]) => ({ label: `${label} ${value}` })),
-        ].slice(0, Math.max(0, height - 4)).map(({ label, href }, index) => (
-          <Label key={index} x={1} y={index + 2} width={width - 2} fg={index === 0 ? colors.accent : colors.ink} href={href}>{label}</Label>
-        ))}
-      </>}
+      {overview ? <OverviewWidgets width={width} height={height} /> : <CompactWidgets width={width} height={height} />}
       {height >= 4 && width >= 36 && <Footer width={width} height={height} />}
     </>
   );

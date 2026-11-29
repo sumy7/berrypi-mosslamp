@@ -1,0 +1,98 @@
+{
+  "launcher": {
+    "title": "系統監控",
+    "description": "CPU、記憶體、儲存與網路"
+  },
+  "active": "生效中",
+  "activeInterface": "目前介面",
+  "architecture": "架構",
+  "available": "可用",
+  "cached": "快取",
+  "core": "核心",
+  "coreTemperature": "核心溫度",
+  "currentConnection": "目前連線",
+  "device": "裝置",
+  "diskThroughput": "磁碟傳輸速率",
+  "download": "下行",
+  "filesystem": "格式",
+  "frequency": "目前頻率",
+  "gateway": "預設閘道",
+  "governor": "頻率調整策略",
+  "hostname": "主機名稱",
+  "inactive": "未觸發",
+  "interface": "介面",
+  "interfaces": "網路介面",
+  "kernel": "核心",
+  "load": "系統負載",
+  "loadAverage": "平均負載",
+  "loadFifteenMinutes": "15 分鐘",
+  "loadFiveMinutes": "5 分鐘",
+  "loadOneMinute": "1 分鐘",
+  "localIp": "區域網路 IP",
+  "maxFrequency": "最高頻率",
+  "memory": "記憶體",
+  "minFrequency": "最低頻率",
+  "model": "型號",
+  "mountPoint": "掛載點",
+  "network": "網路",
+  "normal": "正常",
+  "os": "系統",
+  "physicalMemory": "實體記憶體",
+  "power": "供電",
+  "processor": "處理器",
+  "read": "讀取",
+  "rootFilesystem": "根檔案系統",
+  "softLimit": "軟體溫度限制",
+  "storage": "儲存空間",
+  "swap": "交換空間",
+  "tabs": {
+    "memory": "3 記憶體",
+    "memoryCompact": "3 記憶體",
+    "network": "5 網路",
+    "networkCompact": "5 網路",
+    "overview": "1 總覽",
+    "overviewCompact": "1 總覽",
+    "storage": "4 儲存",
+    "storageCompact": "4 儲存"
+  },
+  "thermalHealth": "溫度與健康狀態",
+  "throttled": "已降頻",
+  "throttling": "降頻",
+  "total": "總量",
+  "totalRx": "累計接收",
+  "totalTx": "累計傳送",
+  "totalUsage": "總使用率",
+  "undervoltage": "偵測到欠壓",
+  "units": {
+    "days": "天",
+    "hours": "小時",
+    "minutes": "分鐘"
+  },
+  "upload": "上行",
+  "uptime": "執行時間",
+  "usage": "使用率",
+  "usagePerCore": "各核心使用率",
+  "used": "已用",
+  "write": "寫入",
+  "widget": {
+    "alerts": {
+      "thermalThrottling": "溫度限制生效中",
+      "undervoltage": "供電欠壓"
+    },
+    "network": {
+      "connected": "已連線",
+      "ethernet": "有線",
+      "offline": "未連線"
+    },
+    "resources": {
+      "disk": "磁碟",
+      "memory": "記憶體",
+      "temperature": "溫度"
+    },
+    "status": {
+      "lastReadings": "資料擷取失敗 · 保留上次讀數",
+      "reading": "正在讀取狀態",
+      "unavailable": "狀態資料無法取得"
+    }
+  }
+}

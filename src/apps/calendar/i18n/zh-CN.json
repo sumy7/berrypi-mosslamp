@@ -1,0 +1,91 @@
+{
+  "launcher": {
+    "title": "日历",
+    "description": "农历、节假日和年度进度"
+  },
+  "dateSeparator": "、",
+  "holidayCountdown": "距{{name}}假期还有 {{days}} 天",
+  "holidayRange": "{{name}}  休 {{range}}",
+  "holidays": {
+    "doubleNinth": "重阳节",
+    "dragonBoat": "端午节",
+    "laba": "腊八节",
+    "laborDay": "劳动节",
+    "lanternFestival": "元宵节",
+    "lunarNewYearEve": "除夕",
+    "midAutumn": "中秋节",
+    "nationalDay": "国庆节",
+    "newYear": "元旦",
+    "qingming": "清明节",
+    "qixi": "七夕",
+    "springFestival": "春节"
+  },
+  "holidayToday": "{{name}}假期今天开始",
+  "holidayWorkdays": "  班 {{dates}}",
+  "legend": "休 放假    班 补班",
+  "lunar": {
+    "animals": {
+      "dog": "狗",
+      "dragon": "龙",
+      "goat": "羊",
+      "horse": "马",
+      "monkey": "猴",
+      "ox": "牛",
+      "pig": "猪",
+      "rabbit": "兔",
+      "rat": "鼠",
+      "rooster": "鸡",
+      "snake": "蛇",
+      "tiger": "虎"
+    },
+    "date": "{{monthLabel}}{{dayLabel}}",
+    "leapDate": "闰{{monthLabel}}{{dayLabel}}",
+    "year": "{{yearName}}年 · {{animal}}"
+  },
+  "lunarDate": "农历 {{date}}",
+  "lunarDateCompact": "农历{{date}}",
+  "lunarUnavailable": "农历暂无数据",
+  "makeupDay": "{{name}} 班 · 补班",
+  "makeupDayCompact": "班{{name}}",
+  "monthLabel": "{{year}} 年 {{month}} 月",
+  "noSchedule": "暂无该年的放假与补班安排",
+  "noUpcomingHoliday": "暂无已公布的下一次假期",
+  "restDay": "{{name}} 休 · 放假",
+  "restDayCompact": "休{{name}}",
+  "restMark": "休",
+  "selectedDate": "选中日期",
+  "selectedDateLabel": "{{year}}年{{date}} 周{{weekday}}",
+  "shortDate": "{{month}}月{{day}}日",
+  "tabs": {
+    "holidays": "2 节假日",
+    "month": "1 月历"
+  },
+  "today": "今天 {{date}}",
+  "todayButton": "[0 今天]",
+  "todayYearProgress": "今天 年进度 {{progress}}",
+  "weekdays": {
+    "friday": "五",
+    "monday": "一",
+    "saturday": "六",
+    "sunday": "日",
+    "thursday": "四",
+    "tuesday": "二",
+    "wednesday": "三"
+  },
+  "workMark": "班",
+  "yearLabel": "{{year}} 年",
+  "yearProgress": "年进度 {{progress}}",
+  "widget": {
+    "calendarButton": "[M 日历]",
+    "currentMonth": "[0 本月]",
+    "holidayCountdown": "距{{name}}假期 {{days}} 天",
+    "holidayToday": "{{name}}假期今日开始",
+    "lunarDate": "农历{{date}}",
+    "monthLabel": "{{year}}年 {{month}}月",
+    "noHoliday": "暂无已公布假期",
+    "weekHeader": {
+      "monday": "一 二 三 四 五 六 日",
+      "sunday": "日 一 二 三 四 五 六"
+    }
+  }
+}

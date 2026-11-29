@@ -1,0 +1,98 @@
+{
+  "launcher": {
+    "title": "系统监控",
+    "description": "CPU、内存、存储和网络"
+  },
+  "active": "生效",
+  "activeInterface": "当前接口",
+  "architecture": "架构",
+  "available": "可用",
+  "cached": "缓存",
+  "core": "核心",
+  "coreTemperature": "核心温度",
+  "currentConnection": "当前连接",
+  "device": "设备",
+  "diskThroughput": "磁盘吞吐",
+  "download": "下行",
+  "filesystem": "格式",
+  "frequency": "当前频率",
+  "gateway": "默认网关",
+  "governor": "调速策略",
+  "hostname": "主机名",
+  "inactive": "未触发",
+  "interface": "接口",
+  "interfaces": "网络接口",
+  "kernel": "内核",
+  "load": "系统负载",
+  "loadAverage": "负载均值",
+  "loadFifteenMinutes": "15 分钟",
+  "loadFiveMinutes": "5 分钟",
+  "loadOneMinute": "1 分钟",
+  "localIp": "局域网 IP",
+  "maxFrequency": "最高频率",
+  "memory": "内存",
+  "minFrequency": "最低频率",
+  "model": "型号",
+  "mountPoint": "挂载点",
+  "network": "网络",
+  "normal": "正常",
+  "os": "系统",
+  "physicalMemory": "物理内存",
+  "power": "供电",
+  "processor": "处理器",
+  "read": "读取",
+  "rootFilesystem": "根文件系统",
+  "softLimit": "软温控",
+  "storage": "存储",
+  "swap": "交换分区",
+  "tabs": {
+    "memory": "3 内存",
+    "memoryCompact": "3 内存",
+    "network": "5 网络",
+    "networkCompact": "5 网络",
+    "overview": "1 总览",
+    "overviewCompact": "1 总览",
+    "storage": "4 存储",
+    "storageCompact": "4 存储"
+  },
+  "thermalHealth": "温度与健康",
+  "throttled": "已降频",
+  "throttling": "降频",
+  "total": "总量",
+  "totalRx": "接收累计",
+  "totalTx": "发送累计",
+  "totalUsage": "总利用率",
+  "undervoltage": "检测到欠压",
+  "units": {
+    "days": "天",
+    "hours": "小时",
+    "minutes": "分钟"
+  },
+  "upload": "上行",
+  "uptime": "运行时间",
+  "usage": "使用率",
+  "usagePerCore": "每核心利用率",
+  "used": "已用",
+  "write": "写入",
+  "widget": {
+    "alerts": {
+      "thermalThrottling": "温控生效",
+      "undervoltage": "供电欠压"
+    },
+    "network": {
+      "connected": "已连接",
+      "ethernet": "有线",
+      "offline": "未连接"
+    },
+    "resources": {
+      "disk": "磁盘",
+      "memory": "内存",
+      "temperature": "温度"
+    },
+    "status": {
+      "lastReadings": "采集异常 · 保留上次读数",
+      "reading": "正在读取状态",
+      "unavailable": "状态数据不可用"
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "launcher": {
+    "title": "System Dashboard",
+    "description": "CPU, memory, disk and network"
+  },
+  "active": "Active",
+  "activeInterface": "Active iface",
+  "architecture": "Architecture",
+  "available": "Available",
+  "cached": "Cached",
+  "core": "Core",
+  "coreTemperature": "Core temp",
+  "currentConnection": "Current connection",
+  "device": "Device",
+  "diskThroughput": "Disk throughput",
+  "download": "Download",
+  "filesystem": "Filesystem",
+  "frequency": "Frequency",
+  "gateway": "Gateway",
+  "governor": "Governor",
+  "hostname": "Hostname",
+  "inactive": "Inactive",
+  "interface": "Interface",
+  "interfaces": "Network interfaces",
+  "kernel": "Kernel",
+  "load": "System load",
+  "loadAverage": "Load average",
+  "loadFifteenMinutes": "15 min",
+  "loadFiveMinutes": "5 min",
+  "loadOneMinute": "1 min",
+  "localIp": "Local IP",
+  "maxFrequency": "Max frequency",
+  "memory": "Memory",
+  "minFrequency": "Min frequency",
+  "model": "Model",
+  "mountPoint": "Mount point",
+  "network": "Network",
+  "normal": "Normal",
+  "os": "OS",
+  "physicalMemory": "Physical memory",
+  "power": "Power",
+  "processor": "Processor",
+  "read": "Read",
+  "rootFilesystem": "Root filesystem",
+  "softLimit": "Soft limit",
+  "storage": "Storage",
+  "swap": "Swap",
+  "tabs": {
+    "memory": "3 Memory",
+    "memoryCompact": "3 RAM",
+    "network": "5 Network",
+    "networkCompact": "5 Net",
+    "overview": "1 Overview",
+    "overviewCompact": "1 Info",
+    "storage": "4 Storage",
+    "storageCompact": "4 Disk"
+  },
+  "thermalHealth": "Temperature and health",
+  "throttled": "Throttled",
+  "throttling": "Throttling",
+  "total": "Total",
+  "totalRx": "Total RX",
+  "totalTx": "Total TX",
+  "totalUsage": "Total usage",
+  "undervoltage": "Undervoltage",
+  "units": {
+    "days": "d",
+    "hours": "h",
+    "minutes": "m"
+  },
+  "upload": "Upload",
+  "uptime": "Uptime",
+  "usage": "Usage",
+  "usagePerCore": "Usage per core",
+  "used": "Used",
+  "write": "Write",
+  "widget": {
+    "alerts": {
+      "thermalThrottling": "Thermal throttling",
+      "undervoltage": "Undervoltage"
+    },
+    "network": {
+      "connected": "Connected",
+      "ethernet": "Ethernet",
+      "offline": "Offline"
+    },
+    "resources": {
+      "disk": "Disk",
+      "memory": "RAM",
+      "temperature": "Temp"
+    },
+    "status": {
+      "lastReadings": "Last readings shown",
+      "reading": "Reading status",
+      "unavailable": "Status unavailable"
+    }
+  }
+}

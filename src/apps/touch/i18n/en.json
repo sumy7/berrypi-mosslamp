@@ -1,0 +1,22 @@
+{
+  "launcher": {
+    "title": "Touch Test",
+    "description": "Five-point touch test"
+  },
+  "complete": "5 / 5 · Max offset: {{offset}} cells",
+  "enlargeTerminal": "Enlarge the terminal",
+  "hit": "Offset ({{x}}, {{y}}) cells",
+  "instruction": "{{step}} / 5 · Tap the {{target}} target",
+  "logError": "Could not write the test log",
+  "miss": "Miss at ({{x}}, {{y}})",
+  "misses": "Misses: {{misses}}",
+  "reset": "[R Reset]",
+  "targets": {
+    "bottomLeft": "bottom-left",
+    "bottomRight": "bottom-right",
+    "center": "center",
+    "topLeft": "top-left",
+    "topRight": "top-right"
+  },
+  "title": "Touch Test"
+}

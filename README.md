@@ -140,11 +140,15 @@ bun run start
 
 | 目录 | 内容 |
 | --- | --- |
-| `src/desktop/` | 桌面入口、主页、启动器和 Zustand 状态 |
-| `src/apps/` | 日历、系统监控、设置、触控和颜色测试 |
+| `src/desktop/` | 桌面入口、widget 布局、启动器和共享 Zustand 状态 |
+| `src/apps/` | 独立应用模块，包括日历、时钟、天气、系统监控、设置、触控和颜色测试 |
 | `src/ui/` | 应用共用的窗口、菜单和主题 |
-| `src/i18n/` | i18next 初始化、本地化工具和四种语言的翻译资源 |
-| `src/system/` | 系统指标和天气采集 |
+| `src/i18n/` | i18next 初始化、语言配置及桌面共用翻译 |
+| `src/system/` | 设备指标采集与状态汇总 |
+
+每个应用在自己的 `index.ts` 导出配置，并在 `i18n/` 维护四种语言的资源。应用 ID 同时用作 i18next 命名空间。带窗口的应用声明 `Screen` 和 `launcher`，启动器的标题和简介来自应用自己的翻译。
+
+应用可以导出 `widgets`，供桌面按位置、宽高和显示模式组合。时钟和天气作为桌面 widget 使用。新增模块在 `src/apps/index.ts` 注册，桌面布局在 `src/desktop/home.tsx` 定义。
 
 ## 天气数据
 

@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
-import { lunarDate, type CalendarDate } from "../calendar.ts";
-import type { Locale } from "./locales.ts";
+import { lunarDate, type CalendarDate } from "../model.ts";
+import type { Locale } from "../../../i18n/locales.ts";
 
 const holidays = {
   元旦: "newYear",
@@ -28,16 +28,16 @@ export function englishMonthName(month: number): string {
   return englishMonth.format(Date.UTC(2000, month - 1, 1));
 }
 
-export function weekdayLabel(t: TFunction, weekday: number): string {
-  return t(`calendar.weekdays.${weekdays[weekday]}`);
+export function weekdayLabel(t: TFunction<"calendar">, weekday: number): string {
+  return t(`weekdays.${weekdays[weekday]}`);
 }
 
-export function holidayLabel(t: TFunction, name: string): string {
+export function holidayLabel(t: TFunction<"calendar">, name: string): string {
   const id = Object.hasOwn(holidays, name) ? holidays[name as keyof typeof holidays] : undefined;
-  return id ? t(`calendar.holidays.${id}`) : name;
+  return id ? t(`holidays.${id}`) : name;
 }
 
-export function lunarLabels(t: TFunction, locale: Locale, date: CalendarDate): ReturnType<typeof lunarDate> {
+export function lunarLabels(t: TFunction<"calendar">, locale: Locale, date: CalendarDate): ReturnType<typeof lunarDate> {
   const lunar = lunarDate(date);
   if (!lunar) return null;
   const festival = lunar.festival?.split(" · ").map((name) => holidayLabel(t, name)).join(" · ") ?? null;
@@ -56,10 +56,10 @@ export function lunarLabels(t: TFunction, locale: Locale, date: CalendarDate): R
 
   return {
     label: (chinese && monthEnd > 0) || (month && day)
-      ? t(leap ? "calendar.lunar.leapDate" : "calendar.lunar.date", { month, day, monthLabel: convertedMonth, dayLabel })
+      ? t(leap ? "lunar.leapDate" : "lunar.date", { month, day, monthLabel: convertedMonth, dayLabel })
       : lunar.label,
     yearLabel: stem && branchIndex >= 0
-      ? t("calendar.lunar.year", { yearName, stem, branch: branchNames[branchIndex], animal: t(`calendar.lunar.animals.${animals[branchIndex]}`) })
+      ? t("lunar.year", { yearName, stem, branch: branchNames[branchIndex], animal: t(`lunar.animals.${animals[branchIndex]}`) })
       : lunar.yearLabel,
     festival,
   };

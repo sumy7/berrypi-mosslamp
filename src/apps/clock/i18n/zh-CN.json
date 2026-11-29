@@ -1,0 +1,3 @@
+{
+  "date": "{{month}}月{{day}}日  {{weekday}}"
+}

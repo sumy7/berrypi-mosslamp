@@ -1,0 +1,98 @@
+{
+  "launcher": {
+    "title": "システム監視",
+    "description": "CPU・メモリ・ストレージ・ネットワーク"
+  },
+  "active": "作動中",
+  "activeInterface": "使用中のIF",
+  "architecture": "アーキテクチャ",
+  "available": "利用可能",
+  "cached": "キャッシュ",
+  "core": "コア",
+  "coreTemperature": "コア温度",
+  "currentConnection": "現在の接続",
+  "device": "デバイス",
+  "diskThroughput": "ディスク転送速度",
+  "download": "受信",
+  "filesystem": "ファイル形式",
+  "frequency": "現在の周波数",
+  "gateway": "ゲートウェイ",
+  "governor": "ガバナー",
+  "hostname": "ホスト名",
+  "inactive": "未作動",
+  "interface": "インターフェース",
+  "interfaces": "ネットワークIF",
+  "kernel": "カーネル",
+  "load": "システム負荷",
+  "loadAverage": "平均負荷",
+  "loadFifteenMinutes": "15分",
+  "loadFiveMinutes": "5分",
+  "loadOneMinute": "1分",
+  "localIp": "ローカルIP",
+  "maxFrequency": "最高周波数",
+  "memory": "メモリ",
+  "minFrequency": "最低周波数",
+  "model": "モデル",
+  "mountPoint": "マウント先",
+  "network": "ネットワーク",
+  "normal": "正常",
+  "os": "OS",
+  "physicalMemory": "物理メモリ",
+  "power": "電源",
+  "processor": "プロセッサー",
+  "read": "読み込み",
+  "rootFilesystem": "ルートファイルシステム",
+  "softLimit": "ソフト温度制限",
+  "storage": "ストレージ",
+  "swap": "スワップ",
+  "tabs": {
+    "memory": "3 メモリ",
+    "memoryCompact": "3 メモリ",
+    "network": "5 ネット",
+    "networkCompact": "5 ネット",
+    "overview": "1 概要",
+    "overviewCompact": "1 概要",
+    "storage": "4 ディスク",
+    "storageCompact": "4 ディスク"
+  },
+  "thermalHealth": "温度と動作状態",
+  "throttled": "制限中",
+  "throttling": "周波数制限",
+  "total": "合計",
+  "totalRx": "受信合計",
+  "totalTx": "送信合計",
+  "totalUsage": "全体使用率",
+  "undervoltage": "低電圧を検出",
+  "units": {
+    "days": "日",
+    "hours": "時間",
+    "minutes": "分"
+  },
+  "upload": "送信",
+  "uptime": "稼働時間",
+  "usage": "使用率",
+  "usagePerCore": "コア別使用率",
+  "used": "使用済み",
+  "write": "書き込み",
+  "widget": {
+    "alerts": {
+      "thermalThrottling": "温度制限が作動中",
+      "undervoltage": "電源電圧低下"
+    },
+    "network": {
+      "connected": "接続済み",
+      "ethernet": "有線",
+      "offline": "未接続"
+    },
+    "resources": {
+      "disk": "ディスク",
+      "memory": "メモリ",
+      "temperature": "温度"
+    },
+    "status": {
+      "lastReadings": "取得エラー · 前回の値を表示",
+      "reading": "状態を取得中",
+      "unavailable": "状態を取得できません"
+    }
+  }
+}

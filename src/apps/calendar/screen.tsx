@@ -1,22 +1,24 @@
 import type { ScrollBoxRenderable } from "@opentui/core";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { useLayoutEffect, useRef, useState, type Ref } from "react";
+import { useLayoutEffect, useRef, useState, type Ref, type ReactNode } from "react";
 import { holidayCountdown, holidayMark, holidayPeriods, monthDays, shiftCalendarDate, weekday, yearProgress,
-  type CalendarDate } from "../calendar.ts";
-import { useDesktop } from "../desktop/store.ts";
-import { englishMonthName, holidayLabel, lunarLabels, weekdayLabel } from "../i18n/calendar.ts";
-import { resolveLocale } from "../i18n/locales.ts";
-import { isBackKey, useAppKeys, useTheme } from "../ui/hooks.ts";
-import { Button, clipText, Label, position, press, ScrollList } from "../ui/primitives.tsx";
-import { EnlargeTerminal, Window } from "../ui/window.tsx";
+  type CalendarDate } from "./model.ts";
+import { useDesktop } from "../../desktop/store.ts";
+import { englishMonthName, holidayLabel, lunarLabels, weekdayLabel } from "./i18n/format.ts";
+import { resolveLocale } from "../../i18n/locales.ts";
+import { isBackKey, useAppKeys, useTheme } from "../../ui/hooks.ts";
+import { Button, clipText, Label, position, press, ScrollList } from "../../ui/primitives.tsx";
+import { EnlargeTerminal, Window } from "../../ui/window.tsx";
+import type { ScreenProps } from "../types.ts";
+import { useCalendar } from "./navigation.ts";
 
 function isSameDate(a: CalendarDate, b: CalendarDate): boolean {
   return a.year === b.year && a.month === b.month && a.day === b.day;
 }
 
-function shortDate(t: TFunction, { month, day }: CalendarDate): string {
-  return t("calendar.shortDate", { month, day, monthName: englishMonthName(month) });
+function shortDate(t: TFunction<"calendar">, { month, day }: CalendarDate): string {
+  return t("shortDate", { month, day, monthName: englishMonthName(month) });
 }
 
 function monthDay({ month, day }: CalendarDate): string {
@@ -45,7 +47,7 @@ type MonthProps = {
 };
 
 function MonthGrid({ width, height, selected, today, select, changeMonth, controlHeight }: MonthProps & { width: number; height: number }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("calendar");
   const colors = useTheme();
   const weekStart = useDesktop((state) => state.preferences.weekStart);
   const { year, month } = selected;
@@ -57,7 +59,7 @@ function MonthGrid({ width, height, selected, today, select, changeMonth, contro
   return (
     <>
       <Controls x={0} width={width} height={controlHeight} move={changeMonth}
-        label={t("calendar.monthLabel", { year, month, monthName: englishMonthName(month) })} />
+        label={t("monthLabel", { year, month, monthName: englishMonthName(month) })} />
       {Array.from({ length: 7 }, (_, column) => {
         const x = dayColumn(column);
         const index = (column + firstWeekday) % 7;
@@ -75,7 +77,7 @@ function MonthGrid({ width, height, selected, today, select, changeMonth, contro
         const x = dayColumn(column);
         const mark = holidayMark(date)?.kind;
         const focused = day === selected.day;
-        const label = day.toString().padStart(2, " ") + (mark === "work" ? t("calendar.workMark") : mark === "rest" ? t("calendar.restMark") : "");
+        const label = day.toString().padStart(2, " ") + (mark === "work" ? t("workMark") : mark === "rest" ? t("restMark") : "");
         const fill = focused ? colors.active : isSameDate(date, today) ? colors.marker : colors.panel;
         const fg = focused ? colors.onActive : mark === "work" ? colors.alert : mark === "rest" ? colors.accent : colors.ink;
         return (
@@ -87,7 +89,7 @@ function MonthGrid({ width, height, selected, today, select, changeMonth, contro
       })}
       {height > controlHeight + 1 + rowHeight * 6 && (
         <Label x={1} y={height - 1} width={width - 2} fg={colors.muted}>
-          {t("calendar.legend")}
+          {t("legend")}
         </Label>
       )}
     </>
@@ -107,37 +109,37 @@ function ProgressBar({ x, y, width, ratio }: { x: number; y: number; width: numb
 function Sidebar({ x, width, height, today, selected, select }: Omit<MonthProps, "controlHeight" | "changeMonth"> & {
   x: number; width: number; height: number;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useTranslation("calendar");
   const colors = useTheme();
   const locale = resolveLocale(i18n.resolvedLanguage);
   const lunar = lunarLabels(t, locale, selected);
   const mark = holidayMark(selected);
   const weekdayIndex = weekday(selected);
   const date = shortDate(t, selected);
-  const dateLabel = t("calendar.selectedDateLabel", { year: selected.year, date, weekday: weekdayLabel(t, weekdayIndex) });
+  const dateLabel = t("selectedDateLabel", { year: selected.year, date, weekday: weekdayLabel(t, weekdayIndex) });
   const name = mark ? holidayLabel(t, mark.name) : "";
   const markLabel = mark?.kind === "rest"
-    ? t("calendar.restDay", { name })
-    : t("calendar.makeupDay", { name });
+    ? t("restDay", { name })
+    : t("makeupDay", { name });
   const progress = yearProgress(today);
   const fraction = `${progress.day}/${progress.days} · ${progress.percent}%`;
 
   return (
     <box {...position(x, 0, width, height)} backgroundColor={colors.marker}>
-      <Label x={1} y={1} width={width - 2} fg={colors.accent}>{t("calendar.selectedDate")}</Label>
+      <Label x={1} y={1} width={width - 2} fg={colors.accent}>{t("selectedDate")}</Label>
       <Label x={1} y={3} width={width - 2} fg={colors.ink}>{dateLabel}</Label>
       <Label x={1} y={4} width={width - 2} fg={colors.ink}>{lunar
-        ? t("calendar.lunarDate", { date: lunar.label })
-        : t("calendar.lunarUnavailable")}</Label>
+        ? t("lunarDate", { date: lunar.label })
+        : t("lunarUnavailable")}</Label>
       {lunar && <Label x={1} y={5} width={width - 2} fg={colors.muted}>{lunar.yearLabel}</Label>}
       {lunar?.festival && <Label x={1} y={7} width={width - 2} fg={colors.accent}>{lunar.festival}</Label>}
       {mark && <Label x={1} y={8} width={width - 2} fg={mark.kind === "rest" ? colors.accent : colors.alert}>{markLabel}</Label>}
       <box {...position(0, height - 6, width, 6)} backgroundColor={colors.panel} onMouseDown={press(() => select(today))}>
         <Label x={1} y={1} width={width - 2} fg={colors.accent}>
-          {t("calendar.today", { date: shortDate(t, today) })}
+          {t("today", { date: shortDate(t, today) })}
         </Label>
         <Label x={1} y={3} width={width - 2} fg={colors.ink}>
-          {t("calendar.yearProgress", { progress: fraction })}
+          {t("yearProgress", { progress: fraction })}
         </Label>
         <ProgressBar x={1} y={4} width={width - 2} ratio={progress.day / progress.days} />
       </box>
@@ -146,7 +148,7 @@ function Sidebar({ x, width, height, today, selected, select }: Omit<MonthProps,
 }
 
 function MonthView({ width, height, bodyHeight, ...month }: MonthProps & { width: number; height: number; bodyHeight: number }) {
-  const { t, i18n } = useTranslation();
+  const { t, i18n } = useTranslation("calendar");
   const colors = useTheme();
   const w = width - 2;
   if (width >= 63 && bodyHeight >= 16) {
@@ -168,16 +170,16 @@ function MonthView({ width, height, bodyHeight, ...month }: MonthProps & { width
   const lunar = lunarLabels(t, locale, selected);
   const mark = holidayMark(selected);
   const markLabel = mark
-    ? mark.kind === "rest" ? t("calendar.restDayCompact", { name: holidayLabel(t, mark.name) })
-      : t("calendar.makeupDayCompact", { name: holidayLabel(t, mark.name) })
+    ? mark.kind === "rest" ? t("restDayCompact", { name: holidayLabel(t, mark.name) })
+      : t("makeupDayCompact", { name: holidayLabel(t, mark.name) })
     : "";
   const lunarLabel = lunar
-    ? t("calendar.lunarDateCompact", { date: lunar.label })
-    : t("calendar.lunarUnavailable");
+    ? t("lunarDateCompact", { date: lunar.label })
+    : t("lunarUnavailable");
   const detail = [shortDate(t, selected), lunarLabel, markLabel || lunar?.festival].filter(Boolean).join(" · ");
   const progress = yearProgress(today);
   const fraction = `${progress.day}/${progress.days} ${progress.percent}%`;
-  const label = t("calendar.todayYearProgress", { progress: fraction });
+  const label = t("todayYearProgress", { progress: fraction });
   const labelWidth = Bun.stringWidth(label);
   const meterWidth = w - labelWidth - 3;
 
@@ -202,15 +204,15 @@ function HolidayList({ width, height, year, today, changeYear, controlHeight, sc
   width: number; height: number; year: number; today: CalendarDate; changeYear: (year: number) => void;
   controlHeight: number; scroll: Ref<ScrollBoxRenderable>;
 }) {
-  const { t } = useTranslation();
+  const { t } = useTranslation("calendar");
   const colors = useTheme();
   const next = holidayCountdown(today);
   const name = next ? holidayLabel(t, next.holiday.name) : "";
   const summary = next
     ? next.days === 0
-      ? t("calendar.holidayToday", { name })
-      : t("calendar.holidayCountdown", { name, days: next.days })
-    : t("calendar.noUpcomingHoliday");
+      ? t("holidayToday", { name })
+      : t("holidayCountdown", { name, days: next.days })
+    : t("noUpcomingHoliday");
   const listY = controlHeight + 1;
   const barWidth = width >= 52 ? 3 : 2;
   const listWidth = width - barWidth - 4;
@@ -218,7 +220,7 @@ function HolidayList({ width, height, year, today, changeYear, controlHeight, sc
   const rows: { label: string; fg: string }[] = [];
 
   if (!periods) rows.push({
-    label: t("calendar.noSchedule"),
+    label: t("noSchedule"),
     fg: colors.muted,
   });
   for (const holiday of periods ?? []) {
@@ -226,10 +228,10 @@ function HolidayList({ width, height, year, today, changeYear, controlHeight, sc
     const end = monthDay(holiday.end);
     const range = start === end ? start : `${start}–${end}`;
     const label = holidayLabel(t, holiday.name);
-    rows.push({ label: t("calendar.holidayRange", { name: label, range }), fg: colors.ink });
+    rows.push({ label: t("holidayRange", { name: label, range }), fg: colors.ink });
     if (holiday.workdays.length) {
       const dates = holiday.workdays.map(monthDay);
-      rows.push({ label: t("calendar.holidayWorkdays", { dates: dates.join(t("calendar.dateSeparator")) }), fg: colors.alert });
+      rows.push({ label: t("holidayWorkdays", { dates: dates.join(t("dateSeparator")) }), fg: colors.alert });
     }
     rows.push({ label: "", fg: colors.muted });
   }
@@ -237,7 +239,7 @@ function HolidayList({ width, height, year, today, changeYear, controlHeight, sc
   return (
     <>
       <Controls x={1} width={width - 2} height={controlHeight} move={(delta) => changeYear(year + delta)}
-        label={t("calendar.yearLabel", { year })} />
+        label={t("yearLabel", { year })} />
       <Label x={2} y={controlHeight} width={width - 4} fg={colors.accent}>{summary}</Label>
       <ScrollList ref={scroll} {...position(1, listY, width - 2, height - listY)}
         backgroundColor={colors.panel} barWidth={barWidth} track={colors.track} thumb={colors.active} gutter={1}>
@@ -251,10 +253,10 @@ function HolidayList({ width, height, year, today, changeYear, controlHeight, sc
   );
 }
 
-export function CalendarApp({ width, height }: { width: number; height: number }) {
-  const { t } = useTranslation();
+export function CalendarApp({ width, height }: ScreenProps): ReactNode {
+  const { t } = useTranslation("calendar");
   const today = useDesktop((state) => state.today);
-  const date = useDesktop((state) => state.calendarSelection);
+  const date = useCalendar((state) => state.initialDate) ?? today;
   const show = useDesktop((state) => state.show);
   const [activeTab, setActiveTab] = useState(0);
   const [selected, select] = useState(date);
@@ -322,15 +324,15 @@ export function CalendarApp({ width, height }: { width: number; height: number }
   const showProgress = small && fitsCalendar && activeTab === 0;
   const progress = yearProgress(today);
   const fraction = `${progress.day}/${progress.days} ${progress.percent}%`;
-  const menu = showProgress ? [{ label: t("calendar.todayButton"), action: () => select(today) }] : [];
-  const status = showProgress ? t("calendar.yearProgress", { progress: fraction }) : undefined;
+  const menu = showProgress ? [{ label: t("todayButton"), action: () => select(today) }] : [];
+  const status = showProgress ? t("yearProgress", { progress: fraction }) : undefined;
   const tabs = fitsCalendar ? [
-    { label: t("calendar.tabs.month"), action: () => switchTab(0) },
-    { label: t("calendar.tabs.holidays"), action: () => switchTab(1) },
+    { label: t("tabs.month"), action: () => switchTab(0) },
+    { label: t("tabs.holidays"), action: () => switchTab(1) },
   ] : [];
 
   return (
-    <Window width={width} height={height} title={t("common.calendar")}
+    <Window width={width} height={height} title={t("launcher.title")}
       status={status} activeTab={activeTab} back={back} menu={menu} tabs={tabs}>
       {({ height: bodyHeight }) => {
         if (!fitsCalendar) return <EnlargeTerminal width={width} />;

@@ -1,12 +1,13 @@
 import type { MouseEvent } from "@opentui/core";
 import { appendFile } from "node:fs/promises";
-import { useLayoutEffect, useRef, useState } from "react";
-import { useDesktop } from "../desktop/store.ts";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useDesktop } from "../../desktop/store.ts";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { isBackKey, useAppKeys, useTheme } from "../ui/hooks.ts";
-import { Label, position } from "../ui/primitives.tsx";
-import { Window } from "../ui/window.tsx";
+import { isBackKey, useAppKeys, useTheme } from "../../ui/hooks.ts";
+import { Label, position } from "../../ui/primitives.tsx";
+import { Window } from "../../ui/window.tsx";
+import type { ScreenProps } from "../types.ts";
 
 type Point = { x: number; y: number };
 type Bounds = Point & { width: number; height: number };
@@ -27,17 +28,17 @@ export function flushTouchLog() {
   return touchLog;
 }
 
-function feedbackLabel(t: TFunction, feedback: Feedback) {
+function feedbackLabel(t: TFunction<"touch">, feedback: Feedback) {
   if (!feedback) return "";
-  if (feedback.kind === "error") return t("touch.logError");
+  if (feedback.kind === "error") return t("logError");
   const { x, y } = feedback;
   return feedback.kind === "hit"
-    ? t("touch.hit", { x, y })
-    : t("touch.miss", { x, y });
+    ? t("hit", { x, y })
+    : t("miss", { x, y });
 }
 
-export function TouchTest({ width, height }: { width: number; height: number }) {
-  const { t } = useTranslation();
+export function TouchTest({ width, height }: ScreenProps): ReactNode {
+  const { t } = useTranslation("touch");
   const colors = useTheme();
   const show = useDesktop((state) => state.show);
   const [step, setStep] = useState(0);
@@ -109,12 +110,12 @@ export function TouchTest({ width, height }: { width: number; height: number }) 
   });
 
   return (
-    <Window width={width} height={height} title={t("touch.title")} back={back}
-      menu={[{ label: t("touch.reset"), action: reset }]}>
+    <Window width={width} height={height} title={t("title")} back={back}
+      menu={[{ label: t("reset"), action: reset }]}>
       {({ height: bodyHeight, top }) => {
         if (width < 22 || bodyHeight < 7) {
           return <Label x={1} width={width - 2} fg={colors.ink}>
-            {t("touch.enlargeTerminal")}
+            {t("enlargeTerminal")}
           </Label>;
         }
 
@@ -128,10 +129,10 @@ export function TouchTest({ width, height }: { width: number; height: number }) 
         const bounds = target && { x: target[0], y: target[1], width: targetWidth, height: targetHeight };
         const tap = (event: MouseEvent) => { if (bounds) handleTouch(event, bounds, top); };
         const instruction = bounds
-          ? t("touch.instruction", { step: step + 1, target: t(`touch.targets.${targets[step].id}`) })
-          : t("touch.complete", { offset: maxOffset.toFixed(1) });
+          ? t("instruction", { step: step + 1, target: t(`targets.${targets[step].id}`) })
+          : t("complete", { offset: maxOffset.toFixed(1) });
         const result = [
-          t("touch.misses", { misses }),
+          t("misses", { misses }),
           feedbackLabel(t, feedback),
         ].filter(Boolean).join(" · ");
 

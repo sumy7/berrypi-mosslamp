@@ -3,9 +3,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { defaultLocale, resolveLocale, type Locale } from "./i18n/locales.ts";
 import { themes, type ThemeId } from "./ui/theme.ts";
-import { weatherCities, type WeatherCity } from "./system/weather.ts";
-
-export { weatherCities, type WeatherCity };
+import { weatherCities, type WeatherCity } from "./apps/weather/forecast.ts";
 
 export type Preferences = {
   locale: Locale;

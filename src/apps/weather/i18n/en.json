@@ -1,0 +1,21 @@
+{
+  "cachedForecast": "Cached forecast",
+  "conditions": {
+    "clear": "Clear",
+    "fog": "Fog",
+    "mostlyClear": "Mostly clear",
+    "overcast": "Overcast",
+    "partlyCloudy": "Partly cloudy",
+    "rain": "Rain",
+    "snow": "Snow",
+    "thunderstorms": "Thunderstorms"
+  },
+  "locations": {
+    "beijing": "Beijing",
+    "chengdu": "Chengdu",
+    "guangzhou": "Guangzhou",
+    "shanghai": "Shanghai",
+    "system": "System location"
+  },
+  "unavailable": "Weather unavailable"
+}

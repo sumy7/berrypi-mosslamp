@@ -1,62 +1,15 @@
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { useState } from "react";
-import { useDesktop } from "../desktop/store.ts";
-import { localeNames, locales } from "../i18n/locales.ts";
-import { weatherCities, type Preferences } from "../preferences.ts";
-import { ChoiceMenu, type ChoiceItem } from "../ui/choice-menu.tsx";
-import { isBackKey, isSelectKey, useAppKeys, useTheme } from "../ui/hooks.ts";
-import { Label, position, press } from "../ui/primitives.tsx";
-import { themes } from "../ui/theme.ts";
-import { EnlargeTerminal, Window } from "../ui/window.tsx";
+import { useState, type ReactNode } from "react";
+import { useDesktop } from "../../desktop/store.ts";
+import { ChoiceMenu } from "../../ui/choice-menu.tsx";
+import { isBackKey, isSelectKey, useAppKeys, useTheme } from "../../ui/hooks.ts";
+import { Label, position, press } from "../../ui/primitives.tsx";
+import { EnlargeTerminal, Window } from "../../ui/window.tsx";
+import type { ScreenProps } from "../types.ts";
+import { settingsFor, tabCount } from "./config.ts";
 
-type Choice = ChoiceItem & { patch: Partial<Preferences> };
-type Setting =
-  | { label: string; kind: "choice"; choices: readonly Choice[]; selected: (preferences: Preferences) => number }
-  | { label: string; kind: "toggle"; field: "showSeconds" | "showWeather" };
-
-const tabCount = 3;
-
-function choice<K extends keyof Preferences>(field: K, label: string,
-  values: readonly (ChoiceItem & { value: Preferences[K] })[]): Setting {
-  return {
-    kind: "choice",
-    label,
-    choices: values.map(({ value, ...item }) => ({ ...item, patch: { [field]: value } })),
-    selected: (preferences) => values.findIndex(({ value }) => value === preferences[field]),
-  };
-}
-
-function settingsFor(t: TFunction, tab: number): Setting[] {
-  if (tab === 0) return [
-    choice("locale", t("settings.language"),
-      locales.map((value) => ({ value, label: localeNames[value] }))),
-    choice("theme", t("settings.theme"), themes.map(({ id, palette }) => ({
-      value: id,
-      label: t(`settings.themes.${id}`),
-      swatches: [palette.paper, palette.forest, palette.button, palette.accent, palette.active],
-    }))),
-  ];
-  if (tab === 1) return [
-    choice("clockFormat", t("settings.clockFormat"), [
-      { value: "24h", label: t("settings.clock24") }, { value: "12h", label: t("settings.clock12") },
-    ]),
-    { kind: "toggle", field: "showSeconds", label: t("settings.showSeconds") },
-    choice("weekStart", t("settings.weekStart"), [
-      { value: "sunday", label: t("settings.sunday") }, { value: "monday", label: t("settings.monday") },
-    ]),
-  ];
-  return [
-    { kind: "toggle", field: "showWeather", label: t("settings.showWeather") },
-    choice("weatherCity", t("settings.weatherCity"), weatherCities.map(({ id }) => ({
-      value: id,
-      label: t(`weather.locations.${id}`),
-    }))),
-  ];
-}
-
-export function SettingsApp({ width, height }: { width: number; height: number }) {
-  const { t } = useTranslation();
+export function SettingsApp({ width, height }: ScreenProps): ReactNode {
+  const { t } = useTranslation(["settings", "weather"]);
   const preferences = useDesktop((state) => state.preferences);
   const update = useDesktop((state) => state.updatePreferences);
   const preferencesStatus = useDesktop((state) => state.preferencesStatus);
@@ -103,17 +56,17 @@ export function SettingsApp({ width, height }: { width: number; height: number }
 
   const status = {
     idle: "",
-    saving: t("settings.status.saving"),
-    saved: t("settings.status.saved"),
-    error: t("settings.status.error"),
+    saving: t("status.saving"),
+    saved: t("status.saved"),
+    error: t("status.error"),
   }[preferencesStatus];
-  const tabs = compact ? [] : [t("settings.tabs.appearance"), t("settings.tabs.clock"), t("settings.tabs.weather")]
+  const tabs = compact ? [] : [t("tabs.appearance"), t("tabs.clock"), t("tabs.weather")]
     .map((label, index) => ({ label, action: () => setTab(index) }));
   const rowHeight = height < 16 ? 2 : 3;
   const closeModal = () => setModalIndex(null);
 
   return (
-    <Window width={width} height={height} title={t("common.settings")}
+    <Window width={width} height={height} title={t("launcher.title")}
       status={status} tabs={tabs} activeTab={tab} back={back}
       overlay={modal?.kind === "choice" && <ChoiceMenu width={width} height={height} title={modal.label}
         items={modal.choices} selected={modal.selected(preferences)} cancel={closeModal}
@@ -131,7 +84,7 @@ export function SettingsApp({ width, height }: { width: number; height: number }
         const valueX = width - valueWidth - 5;
         const label = setting.kind === "choice"
           ? setting.choices[setting.selected(preferences)]?.label ?? ""
-          : preferences[setting.field] ? t("settings.on") : t("settings.off");
+          : preferences[setting.field] ? t("on") : t("off");
         return (
           <box key={index} {...position(1, index * rowHeight, width - 2, rowHeight)}
             backgroundColor={active ? colors.subtleActive : colors.panel} onMouseDown={press(() => activate(index))}>

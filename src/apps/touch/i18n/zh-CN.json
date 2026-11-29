@@ -1,0 +1,22 @@
+{
+  "launcher": {
+    "title": "触控测试",
+    "description": "五点落点检测"
+  },
+  "complete": "5 / 5 · 最大偏移 {{offset}} 格",
+  "enlargeTerminal": "请放大终端窗口",
+  "hit": "已记录 · 偏移 ({{x}}, {{y}}) 格",
+  "instruction": "{{step}} / 5 · 点按{{target}}目标中心",
+  "logError": "无法写入测试日志",
+  "miss": "未命中 · 落点 ({{x}}, {{y}})",
+  "misses": "未命中 {{misses}} 次",
+  "reset": "[R 重测]",
+  "targets": {
+    "bottomLeft": "左下",
+    "bottomRight": "右下",
+    "center": "中央",
+    "topLeft": "左上",
+    "topRight": "右上"
+  },
+  "title": "触控落点测试"
+}

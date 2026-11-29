@@ -1,0 +1,8 @@
+{
+  "launcher": {
+    "title": "色彩測試",
+    "description": "調色盤和全螢幕純色"
+  },
+  "fullHint": "點選色塊全螢幕 · 再點返回",
+  "shortHint": "點選色塊全螢幕"
+}

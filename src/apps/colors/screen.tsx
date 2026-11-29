@@ -1,9 +1,10 @@
-import { useState } from "react";
-import { useDesktop } from "../desktop/store.ts";
+import { useState, type ReactNode } from "react";
+import { useDesktop } from "../../desktop/store.ts";
 import { useTranslation } from "react-i18next";
-import { isBackKey, isSelectKey, useAppKeys, useTheme } from "../ui/hooks.ts";
-import { Label, position, press } from "../ui/primitives.tsx";
-import { EnlargeTerminal, Window } from "../ui/window.tsx";
+import { isBackKey, isSelectKey, useAppKeys, useTheme } from "../../ui/hooks.ts";
+import { Label, position, press } from "../../ui/primitives.tsx";
+import { EnlargeTerminal, Window } from "../../ui/window.tsx";
+import type { ScreenProps } from "../types.ts";
 
 type Bounds = { left: number; top: number; width: number; height: number };
 type Tile = Bounds & { index: number; row: number };
@@ -42,8 +43,8 @@ function markerColor(hex: string): string {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b >= 0.179 ? "#000000" : "#FFFFFF";
 }
 
-export function ColorTest({ width, height }: { width: number; height: number }) {
-  const { t } = useTranslation();
+export function ColorTest({ width, height }: ScreenProps): ReactNode {
+  const { t } = useTranslation("colors");
   const colors = useTheme();
   const show = useDesktop((state) => state.show);
   const [selected, setSelected] = useState(0);
@@ -94,11 +95,11 @@ export function ColorTest({ width, height }: { width: number; height: number }) 
   }
 
   const hint = width >= 40
-    ? t("colorTest.fullHint")
-    : t("colorTest.shortHint");
+    ? t("fullHint")
+    : t("shortHint");
 
   return (
-    <Window width={width} height={height} title={t("common.colorTest")}
+    <Window width={width} height={height} title={t("launcher.title")}
       status={keyboardFocus ? swatches[selected] : hint} back={back} menuRows={menuRows}>
       {() => !tiles.length ? <EnlargeTerminal width={width} /> : tiles.map((tile) => {
         const hex = swatches[tile.index];

@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { holidayLabel, lunarLabels } from "../src/i18n/calendar.ts";
+import { holidayLabel, lunarLabels } from "../src/apps/calendar/i18n/format.ts";
 import { createI18n } from "../src/i18n/index.ts";
 import type { Locale } from "../src/i18n/locales.ts";
-import { weatherLocationLabel } from "../src/i18n/weather.ts";
+import { weatherLocationLabel } from "../src/apps/weather/i18n/format.ts";
 
 const expected: Record<Locale, { countdown: string; lunarDate: string; lunarYear: string; festival: string; city: string }> = {
   "zh-CN": { countdown: "距元旦假期 7 天", lunarDate: "腊月廿九", lunarYear: "丙午年 · 马", festival: "除夕", city: "广州" },
@@ -17,15 +17,17 @@ test("i18next localizes dynamic calendar and weather labels in all four language
     const labels = expected[locale];
     await i18n.changeLanguage(locale);
     expect(i18n.resolvedLanguage).toBe(locale);
-    expect(i18n.t("home.holidayCountdown", { days: 7, name: holidayLabel(i18n.t, "元旦") })).toBe(labels.countdown);
-    expect(lunarLabels(i18n.t, locale, { year: 2027, month: 2, day: 5 })).toEqual({
+    const calendarText = i18n.getFixedT(locale, "calendar");
+    const weatherText = i18n.getFixedT(locale, "weather");
+    expect(calendarText("widget.holidayCountdown", { days: 7, name: holidayLabel(calendarText, "元旦") })).toBe(labels.countdown);
+    expect(lunarLabels(calendarText, locale, { year: 2027, month: 2, day: 5 })).toEqual({
       label: labels.lunarDate, yearLabel: labels.lunarYear, festival: labels.festival,
     });
-    expect(weatherLocationLabel(i18n.t, "广州")).toBe(labels.city);
-    expect(weatherLocationLabel(i18n.t, "Local & custom")).toBe("Local & custom");
+    expect(weatherLocationLabel(weatherText, "广州")).toBe(labels.city);
+    expect(weatherLocationLabel(weatherText, "Local & custom")).toBe("Local & custom");
   }
 
   await i18n.changeLanguage("en");
-  expect(i18n.t("touch.hit", { x: -2, y: 3 })).toBe("Offset (-2, 3) cells");
-  expect(lunarLabels(i18n.t, "en", { year: 2025, month: 7, day: 25 })?.label).toBe("Leap 6/1");
+  expect(i18n.t("hit", { ns: "touch", x: -2, y: 3 })).toBe("Offset (-2, 3) cells");
+  expect(lunarLabels(i18n.getFixedT("en", "calendar"), "en", { year: 2025, month: 7, day: 25 })?.label).toBe("Leap 6/1");
 });

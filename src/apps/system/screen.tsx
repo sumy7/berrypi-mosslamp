@@ -1,13 +1,14 @@
 import type { ScrollBoxRenderable } from "@opentui/core";
-import { useLayoutEffect, useRef, useState } from "react";
-import { useDesktop } from "../desktop/store.ts";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useDesktop } from "../../desktop/store.ts";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import type { Status } from "../system/status.ts";
-import type { SystemTelemetry } from "../system/system-telemetry.ts";
-import { isBackKey, useAppKeys, useTheme } from "../ui/hooks.ts";
-import { clipText, position, ScrollList } from "../ui/primitives.tsx";
-import { Window } from "../ui/window.tsx";
+import type { Status } from "../../system/status.ts";
+import type { SystemTelemetry } from "../../system/system-telemetry.ts";
+import { isBackKey, useAppKeys, useTheme } from "../../ui/hooks.ts";
+import { clipText, position, ScrollList } from "../../ui/primitives.tsx";
+import { Window } from "../../ui/window.tsx";
+import type { ScreenProps } from "../types.ts";
 
 const tabCount = 5;
 const unknown = "--";
@@ -67,19 +68,19 @@ function bytes(value: number | null | undefined, rate = false): string {
   return next.toFixed(exponent === 0 ? 0 : 1) + " " + units[exponent];
 }
 
-function uptime(t: TFunction, value: number | null | undefined): string {
+function uptime(t: TFunction<"system">, value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value) || value < 0) return unknown;
   const minutes = Math.floor(value / 60);
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor(minutes / 60) % 24;
-  return [days > 0 ? `${days}${t("system.units.days")}` : "", hours > 0 || days > 0 ? `${hours}${t("system.units.hours")}` : "", `${minutes % 60}${t("system.units.minutes")}`].filter(Boolean).join(" ");
+  return [days > 0 ? `${days}${t("units.days")}` : "", hours > 0 || days > 0 ? `${hours}${t("units.hours")}` : "", `${minutes % 60}${t("units.minutes")}`].filter(Boolean).join(" ");
 }
 
 function flag(value: boolean | null | undefined, yes: string, no: string): string {
   return value == null ? unknown : value ? yes : no;
 }
 
-function rowsFor(t: TFunction, tab: number, width: number, status: Status | null, extra: SystemTelemetry | null): Row[] {
+function rowsFor(t: TFunction<"system">, tab: number, width: number, status: Status | null, extra: SystemTelemetry | null): Row[] {
   const rows: Row[] = [];
   const labelWidth = width >= 45 ? 15 : 12;
   const valueWidth = width - labelWidth;
@@ -104,97 +105,97 @@ function rowsFor(t: TFunction, tab: number, width: number, status: Status | null
   };
   const thermal = (separate = false) => {
     const data = status?.temperature;
-    if (separate) title(t("system.thermalHealth"));
-    item(t("system.coreTemperature"), number(data?.celsius, "°C", 1));
-    item(t("system.power"), flag(data?.undervoltage, t("system.undervoltage"), t("system.normal")), data?.undervoltage ? "warning" : "plain");
-    item(t("system.throttling"), flag(data?.throttled, t("system.throttled"), t("system.inactive")), data?.throttled ? "warning" : "plain");
-    item(t("system.softLimit"), flag(data?.softLimit, t("system.active"), t("system.inactive")), data?.softLimit ? "warning" : "plain");
+    if (separate) title(t("thermalHealth"));
+    item(t("coreTemperature"), number(data?.celsius, "°C", 1));
+    item(t("power"), flag(data?.undervoltage, t("undervoltage"), t("normal")), data?.undervoltage ? "warning" : "plain");
+    item(t("throttling"), flag(data?.throttled, t("throttled"), t("inactive")), data?.throttled ? "warning" : "plain");
+    item(t("softLimit"), flag(data?.softLimit, t("active"), t("inactive")), data?.softLimit ? "warning" : "plain");
   };
   const net = () => {
-    item(t("system.activeInterface"), status?.network.interface);
-    item(t("system.localIp"), status?.network.ipv4);
-    item(t("system.upload"), bytes(status?.network.txBytesPerSecond, true));
-    item(t("system.download"), bytes(status?.network.rxBytesPerSecond, true));
+    item(t("activeInterface"), status?.network.interface);
+    item(t("localIp"), status?.network.ipv4);
+    item(t("upload"), bytes(status?.network.txBytesPerSecond, true));
+    item(t("download"), bytes(status?.network.rxBytesPerSecond, true));
   };
 
   if (tab === 0) {
-    title(t("system.device"));
-    item(t("system.model"), extra?.identity.model);
-    item(t("system.uptime"), uptime(t, extra?.identity.uptimeSeconds));
-    item(t("system.os"), extra?.identity.os);
+    title(t("device"));
+    item(t("model"), extra?.identity.model);
+    item(t("uptime"), uptime(t, extra?.identity.uptimeSeconds));
+    item(t("os"), extra?.identity.os);
     gap();
-    title(t("system.load"));
+    title(t("load"));
     meter("CPU", status?.cpu.percent);
-    meter(t("system.memory"), status?.memory.percent);
-    meter(t("system.storage"), status?.disk.percent);
+    meter(t("memory"), status?.memory.percent);
+    meter(t("storage"), status?.disk.percent);
     gap();
     thermal(true);
     gap();
-    title(t("system.network"));
+    title(t("network"));
     net();
   } else if (tab === 1) {
-    title(t("system.processor"));
-    meter(t("system.totalUsage"), status?.cpu.percent);
-    item(t("system.frequency"), number(status?.cpu.frequencyMHz, " MHz"));
-    item(t("system.minFrequency"), number(extra?.cpu.minMHz, " MHz"));
-    item(t("system.maxFrequency"), number(extra?.cpu.maxMHz, " MHz"));
-    item(t("system.governor"), extra?.cpu.governor);
-    item(t("system.architecture"), extra?.identity.architecture);
-    item(t("system.kernel"), extra?.identity.kernel);
+    title(t("processor"));
+    meter(t("totalUsage"), status?.cpu.percent);
+    item(t("frequency"), number(status?.cpu.frequencyMHz, " MHz"));
+    item(t("minFrequency"), number(extra?.cpu.minMHz, " MHz"));
+    item(t("maxFrequency"), number(extra?.cpu.maxMHz, " MHz"));
+    item(t("governor"), extra?.cpu.governor);
+    item(t("architecture"), extra?.identity.architecture);
+    item(t("kernel"), extra?.identity.kernel);
     gap();
-    title(t("system.loadAverage"));
-    item(t("system.loadOneMinute"), number(extra?.cpu.loadAverage[0], "", 2));
-    item(t("system.loadFiveMinutes"), number(extra?.cpu.loadAverage[1], "", 2));
-    item(t("system.loadFifteenMinutes"), number(extra?.cpu.loadAverage[2], "", 2));
+    title(t("loadAverage"));
+    item(t("loadOneMinute"), number(extra?.cpu.loadAverage[0], "", 2));
+    item(t("loadFiveMinutes"), number(extra?.cpu.loadAverage[1], "", 2));
+    item(t("loadFifteenMinutes"), number(extra?.cpu.loadAverage[2], "", 2));
     gap();
-    title(t("system.usagePerCore"));
+    title(t("usagePerCore"));
     if (extra?.cpu.perCore.length) {
       for (const core of extra.cpu.perCore) meter(core.id.toUpperCase(), core.percent);
-    } else item(t("system.core"), unknown);
+    } else item(t("core"), unknown);
     gap();
     thermal(true);
     gap();
-    item(t("system.uptime"), uptime(t, extra?.identity.uptimeSeconds));
+    item(t("uptime"), uptime(t, extra?.identity.uptimeSeconds));
   } else if (tab === 2) {
-    title(t("system.physicalMemory"));
-    meter(t("system.usage"), status?.memory.percent);
-    item(t("system.used"), bytes(status?.memory.usedBytes));
-    item(t("system.available"), bytes(extra?.memory.availableBytes));
-    item(t("system.total"), bytes(status?.memory.totalBytes));
-    item(t("system.cached"), bytes(extra?.memory.cachedBytes));
+    title(t("physicalMemory"));
+    meter(t("usage"), status?.memory.percent);
+    item(t("used"), bytes(status?.memory.usedBytes));
+    item(t("available"), bytes(extra?.memory.availableBytes));
+    item(t("total"), bytes(status?.memory.totalBytes));
+    item(t("cached"), bytes(extra?.memory.cachedBytes));
     gap();
-    title(t("system.swap"));
+    title(t("swap"));
     const swap = extra?.memory;
     const canMeasure = swap?.swapUsedBytes != null && swap.swapTotalBytes != null && swap.swapTotalBytes > 0;
-    meter(t("system.usage"), canMeasure ? swap.swapUsedBytes! / swap.swapTotalBytes! * 100 : null);
-    item(t("system.used"), bytes(swap?.swapUsedBytes));
-    item(t("system.total"), bytes(swap?.swapTotalBytes));
+    meter(t("usage"), canMeasure ? swap.swapUsedBytes! / swap.swapTotalBytes! * 100 : null);
+    item(t("used"), bytes(swap?.swapUsedBytes));
+    item(t("total"), bytes(swap?.swapTotalBytes));
   } else if (tab === 3) {
-    title(t("system.rootFilesystem"));
-    meter(t("system.usage"), status?.disk.percent);
-    item(t("system.device"), extra?.storage.source);
-    item(t("system.filesystem"), extra?.storage.filesystem);
-    item(t("system.mountPoint"), "/");
-    item(t("system.available"), bytes(status?.disk.availableBytes));
-    item(t("system.total"), bytes(status?.disk.totalBytes));
+    title(t("rootFilesystem"));
+    meter(t("usage"), status?.disk.percent);
+    item(t("device"), extra?.storage.source);
+    item(t("filesystem"), extra?.storage.filesystem);
+    item(t("mountPoint"), "/");
+    item(t("available"), bytes(status?.disk.availableBytes));
+    item(t("total"), bytes(status?.disk.totalBytes));
     gap();
-    title(t("system.diskThroughput"));
-    item(t("system.read"), bytes(extra?.storage.readBytesPerSecond, true));
-    item(t("system.write"), bytes(extra?.storage.writeBytesPerSecond, true));
+    title(t("diskThroughput"));
+    item(t("read"), bytes(extra?.storage.readBytesPerSecond, true));
+    item(t("write"), bytes(extra?.storage.writeBytesPerSecond, true));
   } else {
-    title(t("system.currentConnection"));
+    title(t("currentConnection"));
     net();
-    item(t("system.gateway"), extra?.network.gateway);
-    item(t("system.hostname"), extra?.identity.hostname);
+    item(t("gateway"), extra?.network.gateway);
+    item(t("hostname"), extra?.identity.hostname);
     gap();
-    title(t("system.interfaces"));
-    if (!extra?.network.interfaces.length) item(t("system.interface"), unknown);
+    title(t("interfaces"));
+    if (!extra?.network.interfaces.length) item(t("interface"), unknown);
     for (const link of extra?.network.interfaces ?? []) {
       title(clean(link.name));
       item("IPv4", link.ipv4.join("  ") || unknown);
       item("IPv6", link.ipv6.join("  ") || unknown);
-      item(t("system.totalRx"), bytes(link.rxBytes));
-      item(t("system.totalTx"), bytes(link.txBytes));
+      item(t("totalRx"), bytes(link.rxBytes));
+      item(t("totalTx"), bytes(link.txBytes));
       gap();
     }
   }
@@ -203,8 +204,9 @@ function rowsFor(t: TFunction, tab: number, width: number, status: Status | null
 
 const rowColor = { plain: "ink", caption: "accent", meter: "active", warning: "alert" } as const;
 
-export function SystemDashboard({ width, height }: { width: number; height: number }) {
-  const { t } = useTranslation();
+export function SystemDashboard({ width, height }: ScreenProps): ReactNode {
+  const { t } = useTranslation("system");
+  const { t: desktopText } = useTranslation();
   const colors = useTheme();
   const status = useDesktop((state) => state.status);
   const telemetry = useDesktop((state) => state.telemetry);
@@ -247,11 +249,11 @@ export function SystemDashboard({ width, height }: { width: number; height: numb
   });
 
   const labels = [
-    compact ? t("system.tabs.overviewCompact") : t("system.tabs.overview"),
+    compact ? t("tabs.overviewCompact") : t("tabs.overview"),
     "2 CPU",
-    compact ? t("system.tabs.memoryCompact") : t("system.tabs.memory"),
-    compact ? t("system.tabs.storageCompact") : t("system.tabs.storage"),
-    compact ? t("system.tabs.networkCompact") : t("system.tabs.network"),
+    compact ? t("tabs.memoryCompact") : t("tabs.memory"),
+    compact ? t("tabs.storageCompact") : t("tabs.storage"),
+    compact ? t("tabs.networkCompact") : t("tabs.network"),
   ];
   const tabs = labels.map((label, index) => ({
     label: width < 30 ? label.replace(" ", "") : label,
@@ -260,9 +262,9 @@ export function SystemDashboard({ width, height }: { width: number; height: numb
   const rows = hasRoom ? rowsFor(t, tab, width - 2 - barWidth, status, telemetry) : [];
 
   return (
-    <Window width={width} height={height} title={t("common.systemDashboard")}
+    <Window width={width} height={height} title={t("launcher.title")}
       tabs={tabs} activeTab={tab} back={back}
-      menu={[{ label: t("common.refresh"), action: refreshNow }]}>
+      menu={[{ label: desktopText("common.refresh"), action: refreshNow }]}>
       {({ height: bodyHeight }) => hasRoom && (
         <ScrollList key={tab} ref={scroll} {...position(0, 0, width, bodyHeight)} backgroundColor={colors.panel}
           barWidth={barWidth} track={colors.track} thumb={colors.active} gutter={1}>

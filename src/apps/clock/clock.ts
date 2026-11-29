@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
-import type { CalendarDate } from "../calendar.ts";
-import { locales, type Locale } from "../i18n/locales.ts";
+import type { CalendarDate } from "../calendar/model.ts";
+import { locales, type Locale } from "../../i18n/locales.ts";
 
 const timeZone = process.env.MOSSLAMP_TIMEZONE?.trim() || "Asia/Shanghai";
 const clockOptions = { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" } as const;
@@ -39,12 +39,12 @@ export function calendarDate(now: Date): CalendarDate {
   return { year: Number(year), month: Number(month), day: Number(day) };
 }
 
-export function formatDateLine(now: Date, locale: Locale, t: TFunction) {
+export function formatDateLine(now: Date, locale: Locale, t: TFunction<"clock">) {
   if (locale === "en" || locale === "ja") {
-    return t("home.date", { formatted: (locale === "en" ? englishDate : japaneseDate).format(now) });
+    return t("date", { formatted: (locale === "en" ? englishDate : japaneseDate).format(now) });
   }
   const { month, day, weekday } = parts(dateFormat, now);
-  return t("home.date", { month, day, weekday: locale === "zh-TW" ? traditionalWeekday.format(now) : weekday });
+  return t("date", { month, day, weekday: locale === "zh-TW" ? traditionalWeekday.format(now) : weekday });
 }
 
 export function clockParts(now: Date, locale: Locale, format: "12h" | "24h") {

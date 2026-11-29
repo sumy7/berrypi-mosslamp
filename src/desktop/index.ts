@@ -1,7 +1,7 @@
 import { createCliRenderer } from "@opentui/core";
 import { createRoot } from "@opentui/react";
 import { createElement } from "react";
-import { flushTouchLog } from "../apps/touch-test.tsx";
+import { flushTouchLog } from "../apps/touch/index.ts";
 import { createI18n } from "../i18n/index.ts";
 import { loadPreferences } from "../preferences.ts";
 import { themePalette } from "../ui/theme.ts";

@@ -2,11 +2,7 @@ import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react"
 import type { i18n as I18n } from "i18next";
 import { createElement, useLayoutEffect } from "react";
 import { I18nextProvider } from "react-i18next";
-import { CalendarApp } from "../apps/calendar-app.tsx";
-import { ColorTest } from "../apps/color-test.tsx";
-import { SettingsApp } from "../apps/settings-app.tsx";
-import { SystemDashboard } from "../apps/system-dashboard.tsx";
-import { TouchTest } from "../apps/touch-test.tsx";
+import { launcherApps } from "../apps/index.ts";
 import { useTheme } from "../ui/hooks.ts";
 import { Home } from "./home.tsx";
 import { Launcher } from "./launcher.tsx";
@@ -26,6 +22,7 @@ function Desktop({ quit }: { quit: () => void }) {
   const size = useTerminalDimensions();
   const colors = useTheme();
   const view = useDesktop((state) => state.view);
+  const Screen = launcherApps.find((app) => app.id === view)?.Screen;
 
   useLayoutEffect(() => {
     renderer.setBackgroundColor(colors.paper);
@@ -39,11 +36,7 @@ function Desktop({ quit }: { quit: () => void }) {
   return (
     <box width="100%" height="100%" backgroundColor={colors.paper} overflow="hidden">
       {view === "launcher" && <Launcher {...size} quit={quit} />}
-      {view === "calendar" && <CalendarApp {...size} />}
-      {view === "colors" && <ColorTest {...size} />}
-      {view === "settings" && <SettingsApp {...size} />}
-      {view === "system" && <SystemDashboard {...size} />}
-      {view === "touch" && <TouchTest {...size} />}
+      {Screen && <Screen {...size} />}
       {view === "home" && <Home {...size} />}
     </box>
   );

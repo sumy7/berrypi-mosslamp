@@ -1,0 +1,21 @@
+{
+  "cachedForecast": "显示上次预报",
+  "conditions": {
+    "clear": "晴",
+    "fog": "雾",
+    "mostlyClear": "少云",
+    "overcast": "阴",
+    "partlyCloudy": "多云",
+    "rain": "雨",
+    "snow": "雪",
+    "thunderstorms": "雷雨"
+  },
+  "locations": {
+    "beijing": "北京",
+    "chengdu": "成都",
+    "guangzhou": "广州",
+    "shanghai": "上海",
+    "system": "系统配置"
+  },
+  "unavailable": "天气暂不可用"
+}

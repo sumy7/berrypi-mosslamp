@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { act, createElement } from "react";
+import { useCalendar } from "../src/apps/calendar/navigation.ts";
 import { App } from "../src/desktop/app.tsx";
 import { createI18n } from "../src/i18n/index.ts";
 import { loadPreferences } from "../src/preferences.ts";
@@ -11,6 +12,7 @@ import { useDesktop } from "../src/desktop/store.ts";
 
 async function renderDesktop(quit: () => void = () => {}) {
   const initial = useDesktop.getState();
+  const initialCalendar = useCalendar.getState();
   const i18n = await createI18n(initial.preferences.locale);
   const terminal = await testRender(createElement(App, { i18n, quit }), {
     width: 84, height: 25, useMouse: true, useKittyKeyboard: null, exitOnCtrlC: false,
@@ -32,6 +34,7 @@ async function renderDesktop(quit: () => void = () => {}) {
   async function dispose() {
     await act(async () => { await terminal.dispose(); });
     useDesktop.setState(initial, true);
+    useCalendar.setState(initialCalendar, true);
   }
 
   return { terminal, i18n, frame, key, dispose };
@@ -43,7 +46,10 @@ test("desktop routes keyboard and mouse input through React views and the exit d
   try {
     expect(await frame()).toContain("苔灯 · Mosslamp");
     await act(async () => { await terminal.mockMouse.click(20, 23); });
-    expect(await frame()).toContain("启动器");
+    const launcher = await frame();
+    expect(launcher).toContain("启动器");
+    expect(launcher).toContain("CPU、内存、存储和网络");
+    expect(launcher).toContain("五点落点检测");
 
     expect(await key("q")).toContain("关闭苔灯并回到桌面？");
     expect(await key("RETURN")).toContain("启动器");
@@ -82,7 +88,31 @@ test("desktop routes keyboard and mouse input through React views and the exit d
     await key("b");
 
     await act(async () => { terminal.resize(36, 10); });
-    expect(await frame()).toContain("[L 启动器]");
+    const compact = await frame();
+    expect(compact).toContain("[L 启动器]");
+    expect(compact).toContain("天气暂不可用");
+    expect(compact).toContain("IP --");
+  } finally {
+    await dispose();
+  }
+});
+
+test("the desktop calendar widget pages independently and opens the selected date", async () => {
+  const { terminal, frame, key, dispose } = await renderDesktop();
+  try {
+    act(() => {
+      useDesktop.setState({ today: { year: 2026, month: 11, day: 29 } });
+    });
+    expect(await frame()).toContain("2026年 11月");
+    expect(await key("ARROW_RIGHT")).toContain("2026年 12月");
+
+    // This cell is December 1 in the widget's Sunday-first grid at 84 columns.
+    await act(async () => { await terminal.mockMouse.click(61, 6); });
+    expect(await frame()).toContain("12月1日");
+    expect(useCalendar.getState().initialDate).toEqual({ year: 2026, month: 12, day: 1 });
+
+    expect(await key("b")).toContain("2026年 12月");
+    expect(await key("0")).toContain("2026年 11月");
   } finally {
     await dispose();
   }

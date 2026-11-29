@@ -1,0 +1,8 @@
+{
+  "launcher": {
+    "title": "Color Test",
+    "description": "Palette and full-screen swatches"
+  },
+  "fullHint": "Tap to fill · tap to return",
+  "shortHint": "Tap a swatch"
+}

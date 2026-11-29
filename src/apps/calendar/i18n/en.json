@@ -1,0 +1,91 @@
+{
+  "launcher": {
+    "title": "Calendar",
+    "description": "Lunar dates and holidays"
+  },
+  "dateSeparator": ", ",
+  "holidayCountdown": "{{days}}d to {{name}}",
+  "holidayRange": "{{range}} Rest · {{name}}",
+  "holidays": {
+    "doubleNinth": "Double Ninth Festival",
+    "dragonBoat": "Dragon Boat Festival",
+    "laba": "Laba Festival",
+    "laborDay": "Labor Day",
+    "lanternFestival": "Lantern Festival",
+    "lunarNewYearEve": "Lunar New Year's Eve",
+    "midAutumn": "Mid-Autumn Festival",
+    "nationalDay": "National Day",
+    "newYear": "New Year's Day",
+    "qingming": "Qingming Festival",
+    "qixi": "Qixi Festival",
+    "springFestival": "Spring Festival"
+  },
+  "holidayToday": "Today · {{name}}",
+  "holidayWorkdays": "  Makeup {{dates}}",
+  "legend": "R Rest    W Makeup work",
+  "lunar": {
+    "animals": {
+      "dog": "Dog",
+      "dragon": "Dragon",
+      "goat": "Goat",
+      "horse": "Horse",
+      "monkey": "Monkey",
+      "ox": "Ox",
+      "pig": "Pig",
+      "rabbit": "Rabbit",
+      "rat": "Rat",
+      "rooster": "Rooster",
+      "snake": "Snake",
+      "tiger": "Tiger"
+    },
+    "date": "{{month}}/{{day}}",
+    "leapDate": "Leap {{month}}/{{day}}",
+    "year": "{{stem}}-{{branch}} · {{animal}}"
+  },
+  "lunarDate": "Lunar {{date}}",
+  "lunarDateCompact": "Lunar {{date}}",
+  "lunarUnavailable": "Lunar date unavailable",
+  "makeupDay": "Makeup · {{name}}",
+  "makeupDayCompact": "Makeup",
+  "monthLabel": "{{monthName}} {{year}}",
+  "noSchedule": "No holiday schedule for this year",
+  "noUpcomingHoliday": "No upcoming published holiday",
+  "restDay": "Rest · {{name}}",
+  "restDayCompact": "Rest",
+  "restMark": "R",
+  "selectedDate": "Selected date",
+  "selectedDateLabel": "{{weekday}}, {{date}}, {{year}}",
+  "shortDate": "{{monthName}} {{day}}",
+  "tabs": {
+    "holidays": "2 Holidays",
+    "month": "1 Month"
+  },
+  "today": "Today {{date}}",
+  "todayButton": "[0 Today]",
+  "todayYearProgress": "Today · Year {{progress}}",
+  "weekdays": {
+    "friday": "Fri",
+    "monday": "Mon",
+    "saturday": "Sat",
+    "sunday": "Sun",
+    "thursday": "Thu",
+    "tuesday": "Tue",
+    "wednesday": "Wed"
+  },
+  "workMark": "W",
+  "yearLabel": "{{year}}",
+  "yearProgress": "Year {{progress}}",
+  "widget": {
+    "calendarButton": "[M Calendar]",
+    "currentMonth": "[0 Today]",
+    "holidayCountdown": "{{days}}d to {{name}}",
+    "holidayToday": "{{name}} today",
+    "lunarDate": "Lunar: {{date}}",
+    "monthLabel": "{{monthName}} {{year}}",
+    "noHoliday": "No announced holiday",
+    "weekHeader": {
+      "monday": "Mo Tu We Th Fr Sa Su",
+      "sunday": "Su Mo Tu We Th Fr Sa"
+    }
+  }
+}

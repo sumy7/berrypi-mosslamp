@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import {
   holidayCountdown, holidayMark, holidayPeriods, lunarDate, monthDays, shiftCalendarDate, weekday, yearProgress,
   type CalendarDate,
-} from "../src/calendar.ts";
+} from "../src/apps/calendar/model.ts";
 
 function date(year: number, month: number, day: number): CalendarDate {
   return { year, month, day };

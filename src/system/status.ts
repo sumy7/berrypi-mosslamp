@@ -1,5 +1,5 @@
 import { createMetricsSampler, type Metrics } from "./metrics.ts";
-import { createWeatherReader, type Weather, type WeatherCity } from "./weather.ts";
+import { createWeatherReader, type Weather, type WeatherCity } from "../apps/weather/forecast.ts";
 
 export type Status = Metrics & { weather: Weather | null };
 

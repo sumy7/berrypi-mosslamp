@@ -1,18 +1,17 @@
 import { create } from "zustand";
-import type { CalendarDate } from "../calendar.ts";
+import type { CalendarDate } from "../apps/calendar/model.ts";
+import { calendarDate } from "../apps/clock/clock.ts";
+import type { AppId } from "../apps/index.ts";
 import { defaultPreferences, savePreferences, type Preferences } from "../preferences.ts";
 import { createStatusSampler, type Status } from "../system/status.ts";
 import { createSystemTelemetrySampler, type SystemTelemetry } from "../system/system-telemetry.ts";
-import { calendarDate } from "./clock.ts";
 
-type View = "home" | "launcher" | "system" | "touch" | "colors" | "settings" | "calendar";
+type View = "home" | "launcher" | AppId;
 type PreferencesStatus = "idle" | "saving" | "saved" | "error";
 
 type DesktopState = {
   view: View;
   launcherSelection: number;
-  calendarSelection: CalendarDate;
-  monthOffset: number;
   preferences: Preferences;
   preferencesStatus: PreferencesStatus;
   now: Date;
@@ -22,9 +21,7 @@ type DesktopState = {
   polling: boolean;
   samplingAvailable: boolean;
   show: (view: View) => void;
-  openCalendar: (date?: CalendarDate) => void;
   selectLauncher: (index: number) => void;
-  moveMonth: (offset: number | "reset") => void;
   updatePreferences: (patch: Partial<Preferences>) => void;
   refresh: () => Promise<void>;
 };
@@ -38,8 +35,6 @@ let sampling: { refresh: () => Promise<void> } | undefined;
 export const useDesktop = create<DesktopState>()((set, get) => ({
   view: "home",
   launcherSelection: 0,
-  calendarSelection: today,
-  monthOffset: 0,
   preferences: { ...defaultPreferences },
   preferencesStatus: "idle",
   now,
@@ -52,14 +47,8 @@ export const useDesktop = create<DesktopState>()((set, get) => ({
     set({ view });
     if (view === "system") void get().refresh();
   },
-  openCalendar(date = get().today) {
-    set({ view: "calendar", calendarSelection: date });
-  },
   selectLauncher(index) {
     set({ launcherSelection: index });
-  },
-  moveMonth(offset) {
-    set((state) => ({ monthOffset: offset === "reset" ? 0 : state.monthOffset + offset }));
   },
   updatePreferences(patch) {
     const { preferences, status } = get();
