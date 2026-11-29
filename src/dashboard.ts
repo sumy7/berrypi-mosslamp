@@ -316,29 +316,35 @@ function drawCalendar(x: number, y: number, width: number, height: number) {
   const mondayFirst = preferences.weekStart === "monday";
   const firstWeekday = (monthStart.getUTCDay() + (mondayFirst ? 6 : 0)) % 7;
   const days = monthDays(year, month);
-  const firstColumn = Math.floor((width - 21) / 2);
+  const contentWidth = width - 2;
+  const contentHeight = height - 2;
+  const firstColumn = Math.floor((contentWidth - 21) / 2);
   const weekStep = height >= 17 ? 2 : 1;
   const openMonth = () => openCalendar(monthOffset === 0 ? today : { year, month, day: 1 });
-  const panel = box(x, y, width, height, colors.panel, { border: true, onMouseDown: tap(openMonth) });
-  button(1, 1, 3, 1, "‹", () => moveMonth(-1), panel);
-  button(width - 4, 1, 3, 1, "›", () => moveMonth(1), panel);
-  text(4, 1, width - 8, `${year}年 ${month}月`, colors.accent, 1, "center", undefined, panel);
-  text(firstColumn, 2, 21, mondayFirst ? "一 二 三 四 五 六 日" : "日 一 二 三 四 五 六", colors.muted, 1, "left", undefined, panel);
+  const frame = box(x, y, width, height, colors.panel, { border: true, onMouseDown: tap(openMonth) });
+  const panel = box(0, 0, contentWidth, contentHeight, colors.panel, {}, frame);
+  button(0, 0, 3, 1, "‹", () => moveMonth(-1), panel);
+  button(contentWidth - 3, 0, 3, 1, "›", () => moveMonth(1), panel);
+  text(3, 0, contentWidth - 6, `${year}年 ${month}月`, colors.accent, 1, "center", undefined, panel);
+  text(firstColumn, 1, 21, mondayFirst ? "一 二 三 四 五 六 日" : "日 一 二 三 四 五 六", colors.muted, 1, "left", undefined, panel);
   for (let day = 1; day <= days; day++) {
     const slot = firstWeekday + day - 1;
     const isToday = monthOffset === 0 && day === today.day;
-    const cell = box(firstColumn + slot % 7 * 3, 3 + Math.floor(slot / 7) * weekStep,
+    const cell = box(firstColumn + slot % 7 * 3, 2 + Math.floor(slot / 7) * weekStep,
       3, weekStep, colors.panel, { onMouseDown: tap(() => openCalendar({ year, month, day })) }, panel);
     text(
       0, 0, 2, String(day).padStart(2, " "), isToday ? colors.onAccent : colors.ink, 1, "left",
       isToday ? colors.accent : undefined, cell,
     );
   }
-  button(1, height - 2, 10, 1, "[M 日历]", openMonth, panel);
-  if (monthOffset !== 0 && height >= 11) {
-    button(width - 9, height - 2, 8, 1, "[0 本月]", () => moveMonth(0, true), panel);
+  const lastDateRow = 2 + Math.floor((firstWeekday + days - 1) / 7) * weekStep + weekStep - 1;
+  if (lastDateRow < contentHeight - 2) {
+    button(0, contentHeight - 2, 10, 1, "[M 日历]", openMonth, panel);
+    if (monthOffset !== 0) {
+      button(contentWidth - 8, contentHeight - 2, 8, 1, "[0 本月]", () => moveMonth(0, true), panel);
+    }
   }
-  text(1, height - 1, width - 2, holidaySummary(), colors.accent, 1, "center", undefined, panel);
+  text(0, contentHeight - 1, contentWidth, holidaySummary(), colors.accent, 1, "center", undefined, panel);
 }
 
 const resources = [
