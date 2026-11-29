@@ -1,0 +1,22 @@
+{
+  "launcher": {
+    "title": "Drawing",
+    "description": "Touch drawing and eraser"
+  },
+  "eraser": "Eraser",
+  "brushStatus": "{{color}} brush · {{size}}",
+  "eraserStatus": "Eraser · {{size}}",
+  "colors": {
+    "black": "Black",
+    "red": "Red",
+    "amber": "Amber",
+    "green": "Green",
+    "blue": "Blue",
+    "purple": "Purple"
+  },
+  "sizes": {
+    "fine": "Fine",
+    "medium": "Medium",
+    "thick": "Thick"
+  }
+}
