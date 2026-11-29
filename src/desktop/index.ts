@@ -91,7 +91,8 @@ const launcher = createLauncher(renderer, [
   { id: "colors", title: () => tr("颜色测试", "Color Test"), description: () => tr("调色盘和全屏纯色", "Palette and full-screen swatches"), shortcut: "c", open: () => show("colors") },
   { id: "settings", title: () => tr("设置", "Settings"), description: () => tr("主题、时钟和天气", "Language, themes and preferences"), shortcut: "s", open: () => show("settings") },
   { id: "calendar", title: () => tr("日历", "Calendar"), description: () => tr("农历、节假日和年度进度", "Lunar dates and holidays"), shortcut: "m", open: () => openCalendar() },
-  { id: "desktop", title: () => tr("回到桌面", "Exit to Desktop"), description: () => tr("关闭苔灯全屏", "Close Mosslamp"), shortcut: "q", open: () => { void quit(); } },
+  { id: "desktop", title: () => tr("回到桌面", "Exit to Desktop"), description: () => tr("关闭苔灯全屏", "Close Mosslamp"), shortcut: "q",
+    confirm: () => tr("关闭苔灯并回到桌面？", "Close Mosslamp and exit?"), open: () => { void quit(); } },
 ], () => show("home"));
 
 let view: View = "home";
