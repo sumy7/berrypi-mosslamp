@@ -2,37 +2,26 @@ import { appendFile } from "node:fs/promises";
 import { BoxRenderable, TextRenderable, createCliRenderer, link, t, type MouseEvent } from "@opentui/core";
 import { createColorTest } from "./color-test.ts";
 import { createLauncher } from "./launcher.ts";
+import { loadPreferences, savePreferences, type Preferences } from "./preferences.ts";
+import { createSettingsApp } from "./settings-app.ts";
 import { createStatusSampler, type Status } from "./status.ts";
 import { createSystemDashboard } from "./system-dashboard.ts";
 import { createSystemTelemetrySampler, type SystemTelemetry } from "./system-telemetry.ts";
+import { colors, setTheme } from "./theme.ts";
 
-type View = "home" | "launcher" | "system" | "touch" | "colors";
+type View = "home" | "launcher" | "system" | "touch" | "colors" | "settings";
 type Bounds = { x: number; y: number; width: number; height: number };
 type Point = { x: number; y: number };
 
-const colors = {
-  paper: "#F1F0E2",
-  panel: "#FCFBF0",
-  forest: "#153A2A",
-  button: "#20553C",
-  ink: "#162D23",
-  muted: "#4E6254",
-  line: "#799480",
-  accent: "#116940",
-  marker: "#DBECDA",
-  alert: "#903518",
-};
 const title = "苔灯 · Mosslamp";
 const timeZone = process.env.MOSSLAMP_TIMEZONE?.trim() || "Asia/Shanghai";
-const sampleStatus = createStatusSampler();
+let preferences = await loadPreferences();
+setTheme(preferences.theme);
+const sampleStatus = createStatusSampler(() => preferences);
 const sampleSystemTelemetry = createSystemTelemetrySampler();
-const clockFormat = new Intl.DateTimeFormat("zh-CN", {
-  timeZone,
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hourCycle: "h23",
-});
+const clockOptions = { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" } as const;
+const clockFormat = new Intl.DateTimeFormat("zh-CN", { ...clockOptions, hourCycle: "h23" });
+const clockFormat12h = new Intl.DateTimeFormat("zh-CN", { ...clockOptions, hourCycle: "h12" });
 const dateFormat = new Intl.DateTimeFormat("zh-CN", {
   timeZone,
   year: "numeric",
@@ -73,10 +62,17 @@ const systemDashboard = createSystemDashboard(renderer, {
 const colorTest = createColorTest(renderer, {
   back: () => show("home"),
 });
+const settingsApp = createSettingsApp(renderer, {
+  back: () => show("home"),
+  preferences: () => preferences,
+  update: updatePreferences,
+  status: () => preferencesStatus,
+});
 const launcher = createLauncher(renderer, [
   { id: "system", title: "System Dashboard", description: "CPU、内存、存储和网络", shortcut: "d", open: () => show("system") },
   { id: "touch", title: "触控测试", description: "五点落点检测", shortcut: "t", open: () => show("touch") },
   { id: "colors", title: "颜色测试", description: "调色盘和全屏纯色", shortcut: "c", open: () => show("colors") },
+  { id: "settings", title: "设置", description: "主题、时钟和天气", shortcut: "s", open: () => show("settings") },
   { id: "desktop", title: "回到桌面", description: "关闭苔灯全屏", shortcut: "q", open: () => { void quit(); } },
 ], () => show("home"));
 
@@ -99,6 +95,9 @@ let touchFeedback = "";
 let lastPress = -Infinity;
 let attempt = 0;
 let touchLog = Promise.resolve();
+let preferencesWrite = Promise.resolve();
+let preferencesStatus = "";
+let preferencesRevision = 0;
 
 function parts(format: Intl.DateTimeFormat, date: Date) {
   return Object.fromEntries(format.formatToParts(date).map(({ type, value }) => [type, value]));
@@ -175,7 +174,7 @@ function button(x: number, y: number, width: number, height: number, label: stri
       action();
     },
   });
-  text(0, Math.floor((height - 1) / 2), width, label, colors.paper, 1, "center", undefined, node);
+  text(0, Math.floor((height - 1) / 2), width, label, colors.chromeText, 1, "center", undefined, node);
 }
 
 function number(value: number | null | undefined, suffix = "", decimals = 0): string {
@@ -229,8 +228,8 @@ function stateLine() {
 function drawHeader(width: number, title: string) {
   box(0, 0, width, 1, colors.forest);
   const rightWidth = Math.min(22, Math.floor(width / 2));
-  text(1, 0, width - rightWidth - 1, title, colors.paper);
-  text(width - rightWidth, 0, rightWidth - 1, stateLine, colors.paper, 1, "right");
+  text(1, 0, width - rightWidth - 1, title, colors.chromeText);
+  text(width - rightWidth, 0, rightWidth - 1, stateLine, colors.chromeText, 1, "right");
 }
 
 function drawFooter(width: number, height: number, entries: [string, () => void][]) {
@@ -262,8 +261,24 @@ function lunarLine() {
   return `农历${date.month}${lunarDays[Number(date.day) - 1] ?? date.day}`;
 }
 
+function clockParts() {
+  return parts(preferences.clockFormat === "12h" ? clockFormat12h : clockFormat, now);
+}
+
+function clockDetails() {
+  const { dayPeriod, second } = clockParts();
+  return [dayPeriod, preferences.showSeconds ? `${second} 秒` : "", lunarLine()].filter(Boolean).join(" · ");
+}
+
+function compactClock() {
+  const { hour, minute, second, dayPeriod } = clockParts();
+  const time = preferences.showSeconds ? `${hour}:${minute}:${second}` : `${hour}:${minute}`;
+  return [dayPeriod, time, dateLine()].filter(Boolean).join("  ");
+}
+
 function clock() {
-  const display = clockFormat.format(now).slice(0, 5);
+  const { hour, minute } = clockParts();
+  const display = `${hour}:${minute}`;
   return [0, 1, 2, 3, 4].map((row) => [...display].map((digit) =>
     digit === ":" ? [" ", "█", " ", "█", " "][row] : clockDigits[Number(digit)][row],
   ).join(" ")).join("\n");
@@ -274,7 +289,8 @@ function drawCalendar(x: number, y: number, width: number, height: number) {
   const monthStart = new Date(Date.UTC(Number(date.year), Number(date.month) - 1 + monthOffset, 1));
   const year = monthStart.getUTCFullYear();
   const month = monthStart.getUTCMonth();
-  const firstWeekday = monthStart.getUTCDay();
+  const mondayFirst = preferences.weekStart === "monday";
+  const firstWeekday = (monthStart.getUTCDay() + (mondayFirst ? 6 : 0)) % 7;
   const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const firstColumn = x + Math.floor((width - 21) / 2);
   const weekStep = height >= 17 ? 2 : 1;
@@ -282,13 +298,13 @@ function drawCalendar(x: number, y: number, width: number, height: number) {
   button(x + 1, y + 1, 3, 1, "‹", () => moveMonth(-1));
   button(x + width - 4, y + 1, 3, 1, "›", () => moveMonth(1));
   text(x + 4, y + 1, width - 8, `${year}年 ${month + 1}月`, colors.accent, 1, "center");
-  text(firstColumn, y + 2, 21, "日 一 二 三 四 五 六", colors.muted);
+  text(firstColumn, y + 2, 21, mondayFirst ? "一 二 三 四 五 六 日" : "日 一 二 三 四 五 六", colors.muted);
   for (let day = 1; day <= days; day++) {
     const slot = firstWeekday + day - 1;
     const today = monthOffset === 0 && day === Number(date.day);
     text(
       firstColumn + slot % 7 * 3, y + 3 + Math.floor(slot / 7) * weekStep, 2,
-      String(day).padStart(2, " "), today ? colors.paper : colors.ink, 1, "left",
+      String(day).padStart(2, " "), today ? colors.onAccent : colors.ink, 1, "left",
       today ? colors.accent : undefined,
     );
   }
@@ -319,13 +335,15 @@ function drawOverview(width: number, height: number) {
   text(2, panelTop + 1, clockWidth - 2, dateLine, colors.muted, 1, "center");
   const clockY = panelTop + Math.max(2, Math.floor((panelHeight - 8) / 2));
   text(2, clockY, clockWidth - 2, clock, colors.accent, 5, "center");
-  text(2, clockY + 5, clockWidth - 2, lunarLine, colors.muted, 1, "center");
-  text(2, panelTop + panelHeight - 3, clockWidth - 2, weather, colors.ink, 1, "center", undefined, scene, weatherAttribution);
-  text(
-    2, panelTop + panelHeight - 2, clockWidth - 2,
-    () => status?.weather?.stale ? "显示上次预报" : "",
-    colors.muted, 1, "center",
-  );
+  text(2, clockY + 5, clockWidth - 2, clockDetails, colors.muted, 1, "center");
+  if (preferences.showWeather) {
+    text(2, panelTop + panelHeight - 3, clockWidth - 2, weather, colors.ink, 1, "center", undefined, scene, weatherAttribution);
+    text(
+      2, panelTop + panelHeight - 2, clockWidth - 2,
+      () => status?.weather?.stale ? "显示上次预报" : "",
+      colors.muted, 1, "center",
+    );
+  }
   drawCalendar(clockWidth + 2, panelTop, calendarWidth, panelHeight);
 
   box(1, resourceTop + 1, width - 2, 3, colors.marker);
@@ -347,10 +365,9 @@ function drawOverview(width: number, height: number) {
 function drawCompact(width: number, height: number) {
   drawHeader(width, title);
   const lines = [
-    () => clockFormat.format(now) + "  " + dateLine(),
+    compactClock,
     lunarLine,
-    weather,
-    () => status?.weather?.stale ? "显示上次预报" : "",
+    ...(preferences.showWeather ? [weather, () => status?.weather?.stale ? "显示上次预报" : ""] : []),
     () => `IP ${status?.network.ipv4 ?? "--"} · ${networkName()}`,
     () => `↑ ${speed(status?.network.txBytesPerSecond)}  ↓ ${speed(status?.network.rxBytesPerSecond)}`,
     ...resources.map(([name, value]) => () => `${name} ${value()}`),
@@ -443,7 +460,7 @@ function drawTouch(width: number, height: number) {
     text(1, height - 3, width - 2, () => `未命中 ${touchMisses} 次${touchFeedback ? " · " + touchFeedback : ""}`, colors.muted);
     if (bounds) {
       const tile = box(bounds.x, bounds.y, bounds.width, bounds.height, colors.accent, { onMouseDown: press });
-      text(0, 1, bounds.width, `[${touchStep + 1}]`, colors.paper, 1, "center", undefined, tile);
+      text(0, 1, bounds.width, `[${touchStep + 1}]`, colors.onAccent, 1, "center", undefined, tile);
     }
   }
   if (height >= 4) drawFooter(width, height, [
@@ -470,6 +487,7 @@ function draw() {
   if (closed) return;
   if (scene) {
     launcher.unmount();
+    settingsApp.unmount();
     systemDashboard.unmount();
     colorTest.unmount();
     renderer.root.remove(scene);
@@ -484,6 +502,7 @@ function draw() {
   redraw = [];
   const { width, height } = renderer;
   if (view === "launcher") launcher.mount(scene, width, height);
+  else if (view === "settings") settingsApp.mount(scene, width, height);
   else if (view === "touch") drawTouch(width, height);
   else if (view === "colors") colorTest.mount(scene, width, height);
   else if (view === "system") {
@@ -507,9 +526,38 @@ function show(next: View) {
   else {
     if (view === "system") systemDashboard.reset();
     if (view === "colors") colorTest.reset();
+    if (view === "settings") settingsApp.reset();
     draw();
     if (view === "system") void refresh();
   }
+}
+
+function updatePreferences(patch: Partial<Preferences>) {
+  const next = { ...preferences, ...patch };
+  const themeChanged = next.theme !== preferences.theme;
+  const weatherChanged = next.showWeather !== preferences.showWeather || next.weatherCity !== preferences.weatherCity;
+  preferences = next;
+  preferencesStatus = "正在保存";
+  if (weatherChanged && status) status = { ...status, weather: null };
+  if (themeChanged) {
+    setTheme(next.theme);
+    syncTheme();
+    draw();
+  } else settingsApp.update();
+  if (weatherChanged) void refresh();
+
+  const revision = ++preferencesRevision;
+  const report = (message: string) => {
+    if (closed || revision !== preferencesRevision) return;
+    preferencesStatus = message;
+    if (view === "settings") settingsApp.update();
+  };
+  preferencesWrite = savePreferences(next).then(() => report("已保存"), () => report("设置保存失败"));
+}
+
+function syncTheme() {
+  renderer.setBackgroundColor(colors.paper);
+  if (process.env.MOSSLAMP_VTE_HOST === "1") process.stdout.write(`\x1b]11;${colors.paper}\x07`);
 }
 
 async function refreshTelemetry() {
@@ -561,10 +609,11 @@ async function quit() {
   clearInterval(clockTimer);
   clearInterval(statusTimer);
   launcher.unmount();
+  settingsApp.unmount();
   systemDashboard.unmount();
   colorTest.unmount();
   renderer.destroy();
-  await Promise.all([renderer.closed, touchLog]);
+  await Promise.all([renderer.closed, touchLog, preferencesWrite]);
 }
 
 process.once("SIGINT", () => { void quit(); });
@@ -573,6 +622,7 @@ renderer.on("resize", draw);
 renderer.keyInput.on("keypress", ({ name, ctrl, shift }) => {
   if (ctrl && name === "c") { void quit(); return; }
   if (view === "launcher" && launcher.handleKey(name)) return;
+  if (view === "settings" && settingsApp.handleKey(name, shift)) return;
   if (view === "colors" && colorTest.handleKey(name)) return;
   if (view === "system" && systemDashboard.handleKey(name, shift)) return;
   if (name === "l" && (view === "home" || view === "launcher")) show(view === "launcher" ? "home" : "launcher");
@@ -587,5 +637,6 @@ renderer.keyInput.on("keypress", ({ name, ctrl, shift }) => {
   }
 });
 
+syncTheme();
 tick();
 void refresh();

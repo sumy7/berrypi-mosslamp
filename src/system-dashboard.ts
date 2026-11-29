@@ -1,19 +1,9 @@
 import { BoxRenderable, ScrollBoxRenderable, TextRenderable, type CliRenderer } from "@opentui/core";
 import type { Status } from "./status.ts";
 import type { SystemTelemetry } from "./system-telemetry.ts";
+import { colors } from "./theme.ts";
 
 const tabs = ["1 Overview", "2 CPU", "3 内存", "4 存储", "5 网络"];
-const palette = {
-  paper: "#F1F0E2",
-  panel: "#FCFBF0",
-  forest: "#153A2A",
-  active: "#176341",
-  ink: "#162D23",
-  muted: "#4E6254",
-  track: "#C7D8C5",
-  marker: "#E0EDDC",
-  alert: "#903518",
-};
 const unknown = "--";
 
 type Actions = { back: () => void; refresh: () => void };
@@ -221,7 +211,7 @@ function position(left: number, top: number, width: number, height: number) {
   return { position: "absolute" as const, left, top, width, height };
 }
 
-const rowColor = { plain: palette.ink, caption: palette.forest, meter: palette.active, warning: palette.alert };
+const rowColor = { plain: "ink", caption: "accent", meter: "active", warning: "alert" } as const;
 
 export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
   const offsets = tabs.map(() => 0);
@@ -238,7 +228,7 @@ export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
   function addButton(label: string, x: number, y: number, width: number, height: number, click: () => void) {
     const background = new BoxRenderable(renderer, {
       ...position(x, y, width, height),
-      backgroundColor: palette.forest,
+      backgroundColor: colors.forest,
       onMouseDown: (event) => {
         if (event.button !== 0) return;
         event.stopPropagation();
@@ -249,7 +239,7 @@ export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
     const caption = new TextRenderable(renderer, {
       ...position(0, Math.floor((height - 1) / 2), width, 1),
       content: clip(label, width),
-      fg: palette.paper,
+      fg: colors.chromeText,
       textAlign: "center",
       wrapMode: "none",
       selectable: false,
@@ -261,8 +251,8 @@ export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
 
   function paintTabs() {
     for (const [index, { background, label }] of tabButtons.entries()) {
-      background.backgroundColor = index === tab ? palette.active : palette.marker;
-      label.fg = index === tab ? palette.paper : palette.ink;
+      background.backgroundColor = index === tab ? colors.active : colors.marker;
+      label.fg = index === tab ? colors.onActive : colors.ink;
     }
   }
 
@@ -278,7 +268,7 @@ export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
       const entry = rowNodes[index];
       if (entry) {
         if (entry.row.text !== row.text) entry.renderable.content = row.text;
-        if (entry.row.tone !== row.tone) entry.renderable.fg = rowColor[row.tone];
+        if (entry.row.tone !== row.tone) entry.renderable.fg = colors[rowColor[row.tone]];
         entry.row = row;
         continue;
       }
@@ -287,7 +277,7 @@ export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
         width: "100%",
         height: 1,
         flexShrink: 0,
-        fg: rowColor[row.tone],
+        fg: colors[rowColor[row.tone]],
         selectable: false,
         wrapMode: "none",
       });
@@ -312,11 +302,11 @@ export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
       scrollX: false,
       contentOptions: { flexDirection: "column" },
       viewportOptions: { paddingLeft: 1, paddingRight: 1 },
-      backgroundColor: palette.panel,
+      backgroundColor: colors.panel,
       verticalScrollbarOptions: {
         width: barWidth(),
         showArrows: false,
-        trackOptions: { backgroundColor: palette.track, foregroundColor: palette.active },
+        trackOptions: { backgroundColor: colors.track, foregroundColor: colors.active },
       },
     });
     page.add(scroll);
@@ -354,14 +344,14 @@ export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
     height = rows;
     page = new BoxRenderable(renderer, {
       ...position(0, 0, width, height),
-      backgroundColor: palette.paper,
+      backgroundColor: colors.paper,
     });
     parent.add(page);
     page.add(new TextRenderable(renderer, {
       ...position(0, 0, width, 1),
       content: " System Dashboard",
-      fg: palette.paper,
-      bg: palette.forest,
+      fg: colors.chromeText,
+      bg: colors.forest,
       selectable: false,
       wrapMode: "none",
     }));

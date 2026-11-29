@@ -1,10 +1,11 @@
 import { BoxRenderable, TextRenderable, type CliRenderer } from "@opentui/core";
+import { colors } from "./theme.ts";
 
 type Actions = { back: () => void };
 type Bounds = { left: number; top: number; width: number; height: number };
 type Tile = Bounds & { index: number; row: number };
 
-const colors = [
+const swatches = [
   "#FF0000", "#D7005F", "#D75F87", "#FF00FF", "#FFD7FF", "#FF8000", "#FFAF00",
   "#FFD700", "#FFFF00", "#FFFFD7", "#D7AF87", "#87FF00", "#5FD700", "#00FF00",
   "#87FF87", "#005F00", "#5FFFD7", "#00FFFF", "#5FFFFF", "#AFFFFF", "#87D7FF", "#0087FF",
@@ -12,16 +13,13 @@ const colors = [
   "#29212A", "#21160E", "#101A12", "#000000", "#404040", "#808080", "#BFBFBF", "#FFFFFF",
 ];
 
-const paper = "#F1F0E2";
-const forest = "#153A2A";
-
 function paletteTiles(width: number, height: number): Tile[] {
   const columns = Math.max(5, Math.min(8, Math.floor(width / 6)));
-  const rowCount = Math.min(height, Math.ceil(colors.length / columns));
+  const rowCount = Math.min(height, Math.ceil(swatches.length / columns));
   const tiles: Tile[] = [];
   for (let row = 0; row < rowCount; row++) {
-    const start = Math.floor(row * colors.length / rowCount);
-    const count = Math.floor((row + 1) * colors.length / rowCount) - start;
+    const start = Math.floor(row * swatches.length / rowCount);
+    const count = Math.floor((row + 1) * swatches.length / rowCount) - start;
     const top = 1 + Math.floor(row * height / rowCount);
     const bottom = 1 + Math.floor((row + 1) * height / rowCount);
     for (let column = 0; column < count; column++) {
@@ -76,7 +74,7 @@ export function createColorTest(renderer: CliRenderer, actions: Actions) {
   }
 
   function text(owner: BoxRenderable, left: number, top: number, width: number, content: string,
-    fg = paper, textAlign: "left" | "center" | "right" = "center") {
+    fg = colors.chromeText, textAlign: "left" | "center" | "right" = "center") {
     owner.add(new TextRenderable(renderer, {
       position: "absolute", left, top, width, height: 1, content, fg, textAlign,
       wrapMode: "none", selectable: false,
@@ -101,7 +99,7 @@ export function createColorTest(renderer: CliRenderer, actions: Actions) {
   function draw() {
     if (!parent) return;
     removeScreen();
-    const canvas = box(parent, { left: 0, top: 0, width, height }, fullScreen ? colors[selected] : paper,
+    const canvas = box(parent, { left: 0, top: 0, width, height }, fullScreen ? swatches[selected] : colors.paper,
       fullScreen ? back : undefined);
     screen = canvas;
     if (fullScreen) {
@@ -109,18 +107,18 @@ export function createColorTest(renderer: CliRenderer, actions: Actions) {
       return;
     }
 
-    const header = box(canvas, { left: 0, top: 0, width, height: 1 }, forest);
-    text(header, 1, 0, Math.max(0, width - 1), "颜色测试", paper, "left");
+    const header = box(canvas, { left: 0, top: 0, width, height: 1 }, colors.forest);
+    text(header, 1, 0, Math.max(0, width - 1), "颜色测试", colors.chromeText, "left");
     if (!tiles.length) {
-      if (height > 1) text(canvas, 0, 1, width, "请放大终端", forest);
+      if (height > 1) text(canvas, 0, 1, width, "请放大终端", colors.ink);
       renderer.requestRender();
       return;
     }
     const hint = width >= 32 ? "点色块全屏 · 再点返回" : "点色块全屏";
-    text(header, 10, 0, width - 11, keyboardFocus ? colors[selected] : hint, paper, "right");
+    text(header, 10, 0, width - 11, keyboardFocus ? swatches[selected] : hint, colors.chromeText, "right");
 
     for (const tile of tiles) {
-      const hex = colors[tile.index];
+      const hex = swatches[tile.index];
       const swatch = box(canvas, tile, hex, () => {
         keyboardFocus = false;
         showColor(tile.index);
@@ -130,14 +128,14 @@ export function createColorTest(renderer: CliRenderer, actions: Actions) {
       }
     }
 
-    const backButton = box(canvas, { left: 0, top: height - footerHeight, width, height: footerHeight }, "#176341", back);
-    text(backButton, 0, Math.floor(footerHeight / 2), width, "[B 返回主页]");
+    const backButton = box(canvas, { left: 0, top: height - footerHeight, width, height: footerHeight }, colors.active, back);
+    text(backButton, 0, Math.floor(footerHeight / 2), width, "[B 返回主页]", colors.onActive);
     renderer.requestRender();
   }
 
   function move(name: string): boolean {
     if (name === "left" || name === "right") {
-      selected = Math.max(0, Math.min(colors.length - 1, selected + (name === "left" ? -1 : 1)));
+      selected = Math.max(0, Math.min(swatches.length - 1, selected + (name === "left" ? -1 : 1)));
     } else if (name === "up" || name === "down") {
       const current = tiles[selected];
       const nextRow = current.row + (name === "up" ? -1 : 1);

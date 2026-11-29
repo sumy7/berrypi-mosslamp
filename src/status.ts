@@ -1,17 +1,36 @@
 import { createMetricsSampler, type Metrics } from "./metrics.ts";
-import { createWeatherReader, type Weather } from "./weather.ts";
+import { createWeatherReader, type Weather, type WeatherCity } from "./weather.ts";
 
 export type Status = Metrics & { weather: Weather | null };
 
-export function createStatusSampler(): () => Promise<Status> {
+type WeatherSettings = { showWeather: boolean; weatherCity: WeatherCity };
+
+export function createStatusSampler(
+  getWeatherSettings: () => WeatherSettings = () => ({ showWeather: true, weatherCity: "system" }),
+): () => Promise<Status> {
   const sampleMetrics = createMetricsSampler();
-  const readWeather = createWeatherReader();
+  let currentCity: WeatherCity | null = null;
+  let reader: ReturnType<typeof createWeatherReader> | null = null;
   let pending: Promise<Status> | undefined;
 
-  async function sample(): Promise<Status> {
-    const weather = readWeather();
-    return { ...await sampleMetrics(), weather };
+  function readWeather(): Weather | null {
+    const { showWeather, weatherCity } = getWeatherSettings();
+    const city = showWeather ? weatherCity : null;
+    if (city !== currentCity) {
+      reader?.dispose();
+      reader = city ? createWeatherReader(city) : null;
+      currentCity = city;
+    }
+    return reader?.read() ?? null;
   }
 
-  return () => pending ??= sample().finally(() => { pending = undefined; });
+  async function sample(): Promise<Status> {
+    const metrics = await sampleMetrics();
+    return { ...metrics, weather: readWeather() };
+  }
+
+  return () => {
+    readWeather();
+    return pending ??= sample().finally(() => { pending = undefined; });
+  };
 }
