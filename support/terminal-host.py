@@ -1,4 +1,4 @@
-"""Run Mosslamp in a fullscreen GTK terminal and bridge touchscreen input."""
+"""Run Mosslamp in a fullscreen GTK terminal and forward touch as mouse input."""
 
 import argparse
 import json
@@ -13,6 +13,64 @@ gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
 gi.require_version("Vte", "2.91")
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango, Vte
+
+
+def connect_touch_input(terminal, touch_log):
+    active_sequence = None
+    last_cell = None
+
+    def send_mouse(button, cell, suffix="M"):
+        col, row = cell
+        terminal.feed_child(f"\x1b[<{button};{col};{row}{suffix}".encode())
+
+    def touch_event(_terminal, event):
+        nonlocal active_sequence, last_cell
+        sequence = event.get_event_sequence()
+        begin = event.type == Gdk.EventType.TOUCH_BEGIN
+        if sequence is None or (begin and active_sequence is not None):
+            return True
+        if not begin and sequence != active_sequence:
+            return True
+
+        valid, x, y = event.get_coords()
+        char_width, char_height = terminal.get_char_width(), terminal.get_char_height()
+        columns, rows = terminal.get_column_count(), terminal.get_row_count()
+        cell = last_cell
+        if valid and min(char_width, char_height, columns, rows) > 0:
+            col, row = int(x // char_width) + 1, int(y // char_height) + 1
+            if begin and not (1 <= col <= columns and 1 <= row <= rows):
+                return True
+            cell = (max(1, min(col, columns)), max(1, min(row, rows)))
+        if cell is None:
+            return True
+
+        if begin:
+            active_sequence, last_cell = sequence, cell
+            terminal.grab_focus()
+            send_mouse(0, cell)
+            if touch_log:
+                device = event.get_source_device()
+                sample = {"time": time.time(), "device": device.get_name() if device else None,
+                          "column": cell[0], "row": cell[1], "x": round(x), "y": round(y)}
+                with open(touch_log, "a", encoding="utf-8") as handle:
+                    handle.write(json.dumps(sample) + "\n")
+        elif event.type == Gdk.EventType.TOUCH_CANCEL:
+            # Cancel coordinates need not represent the last actual drag position.
+            send_mouse(0, last_cell, "m")
+            active_sequence = last_cell = None
+        else:
+            if cell != last_cell:
+                send_mouse(32, cell)
+                last_cell = cell
+            if event.type == Gdk.EventType.TOUCH_END:
+                send_mouse(0, cell, "m")
+                active_sequence = last_cell = None
+
+        # Consume touch before GTK's default handler emulates a second mouse click.
+        return True
+
+    terminal.add_events(Gdk.EventMask.TOUCH_MASK)
+    terminal.connect("touch-event", touch_event)
 
 
 def open_dashboard(bun, app_directory):
@@ -38,34 +96,7 @@ def open_dashboard(bun, app_directory):
     style.load_from_data(b"vte-terminal { padding: 0; border: 0; }")
     terminal.get_style_context().add_provider(style, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
-    terminal.add_events(Gdk.EventMask.TOUCH_MASK)
-    gesture = Gtk.GestureMultiPress.new(terminal)
-    gesture.set_touch_only(True)
-    gesture.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
-    touch_log = os.environ.get("MOSSLAMP_WAYLAND_TOUCH_LOG")
-
-    def touch_pressed(controller, _count, x, y):
-        sequence = controller.get_last_updated_sequence()
-        event = controller.get_last_event(sequence)
-        if event is None or event.type != Gdk.EventType.TOUCH_BEGIN:
-            return
-        col = int(x // terminal.get_char_width()) + 1
-        row = int(y // terminal.get_char_height()) + 1
-        if not (1 <= col <= terminal.get_column_count() and 1 <= row <= terminal.get_row_count()):
-            return
-
-        controller.set_state(Gtk.EventSequenceState.CLAIMED)
-        terminal.grab_focus()
-        # Convert a Wayland touchscreen press to the SGR mouse protocol OpenTUI reads.
-        terminal.feed_child(f"\x1b[<0;{col};{row}M\x1b[<0;{col};{row}m".encode())
-        if touch_log:
-            device = event.get_source_device()
-            sample = {"time": time.time(), "device": device.get_name() if device else None,
-                      "column": col, "row": row, "x": round(x), "y": round(y)}
-            with open(touch_log, "a", encoding="utf-8") as handle:
-                handle.write(json.dumps(sample) + "\n")
-
-    gesture.connect("pressed", touch_pressed)
+    connect_touch_input(terminal, os.environ.get("MOSSLAMP_WAYLAND_TOUCH_LOG"))
 
     def child_exited(_terminal, status):
         nonlocal exit_code
@@ -92,7 +123,7 @@ def open_dashboard(bun, app_directory):
     spawn_flags = GLib.SpawnFlags(Vte.SPAWN_NO_SYSTEMD_SCOPE)
     terminal.spawn_async(
         Vte.PtyFlags.DEFAULT, str(app_directory), [str(bun), "run", "src/dashboard.ts"],
-        None, spawn_flags, None, None, 10_000, Gio.Cancellable(), spawned, window,
+        ["MOSSLAMP_VTE_HOST=1"], spawn_flags, None, None, 10_000, Gio.Cancellable(), spawned, window,
     )
     Gtk.main()
     return exit_code
