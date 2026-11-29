@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { act, createElement } from "react";
 import { useCalendar } from "../src/apps/calendar/navigation.ts";
+import { bouncePosition } from "../src/apps/pet/model.ts";
 import { App } from "../src/desktop/app.tsx";
 import { createI18n } from "../src/i18n/index.ts";
 import { loadPreferences } from "../src/preferences.ts";
@@ -147,6 +148,80 @@ test("the language picker updates the mounted UI and saves the selected locale",
       expect((await loadPreferences()).locale).toBe("ja");
       expect(await key("b")).toContain("[L ランチャー]");
       expect(await key("m")).toContain("カレンダー");
+    } finally {
+      await dispose();
+    }
+  } finally {
+    if (previousPath === undefined) delete process.env.MOSSLAMP_PREFERENCES_PATH;
+    else process.env.MOSSLAMP_PREFERENCES_PATH = previousPath;
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("the pet bounces in both directions and stays in bounds after skipped frames", () => {
+  expect([0, 3, 6, 9, 12, 15, 18, 38].map((distance) => bouncePosition(distance, 6)))
+    .toEqual([0, 3, 6, 3, 0, 3, 6, 2]);
+  expect(bouncePosition(0.4, 6)).toBe(0);
+  expect(bouncePosition(100, 0)).toBe(0);
+});
+
+test("the Pet app saves its settings, animates on the desktop, and opens a dismissible screensaver", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "mosslamp-pet-"));
+  const previousPath = process.env.MOSSLAMP_PREFERENCES_PATH;
+  process.env.MOSSLAMP_PREFERENCES_PATH = join(directory, "preferences.json");
+  try {
+    const { terminal, frame, key, dispose } = await renderDesktop();
+    try {
+      const spriteGlyphs = /[▀▄]/;
+      async function waitForPetFrame(previous?: string) {
+        const deadline = performance.now() + 1000;
+        do {
+          const current = terminal.captureCharFrame();
+          if (current !== previous && spriteGlyphs.test(current)) return current;
+          await Bun.sleep(10);
+        } while (performance.now() < deadline);
+        throw new Error("The pet did not paint a new frame");
+      }
+
+      await act(async () => { terminal.resize(48, 18); });
+      expect(await frame()).not.toMatch(spriteGlyphs);
+      await key("l");
+      expect(await key("e")).toContain("在桌面显示");
+      expect(await key("RETURN", true)).toContain("开启");
+      expect((await loadPreferences()).showPet).toBe(true);
+
+      await key("b");
+      const first = await waitForPetFrame();
+      await waitForPetFrame(first);
+      await act(async () => { await terminal.mockMouse.click(12, 16); });
+      expect(await frame()).toContain("启动器");
+
+      await key("e");
+      await key("ARROW_DOWN");
+      expect(await key("RETURN")).toContain("苔灯看板娘");
+      await key("ARROW_DOWN");
+      expect(await key("RETURN", true)).toContain("树莓派标识");
+      expect((await loadPreferences()).pet).toBe("raspberrypi");
+      await key("ARROW_DOWN");
+      await key("RETURN");
+      await waitForPetFrame();
+      expect(await frame()).not.toContain("在桌面显示");
+      expect(terminal.captureSpans().lines[0].spans[0].bg.toInts().slice(0, 3)).toEqual([0, 0, 0]);
+
+      await act(async () => { terminal.resize(9, 3); });
+      await frame();
+      await waitForPetFrame();
+      expect(await key("x")).not.toMatch(spriteGlyphs);
+      await act(async () => { terminal.resize(48, 18); });
+      expect(await frame()).toContain("在桌面显示");
+      await key("ARROW_DOWN");
+      await key("ARROW_DOWN");
+      await key("RETURN");
+      await act(async () => { await terminal.mockMouse.click(12, 7); });
+      expect(await frame()).toContain("在桌面显示");
+      expect(await key("RETURN", true)).toContain("关闭");
+      expect((await loadPreferences()).showPet).toBe(false);
+      expect(await key("b")).not.toMatch(spriteGlyphs);
     } finally {
       await dispose();
     }

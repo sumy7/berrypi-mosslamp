@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { calendarApp, handleCalendarWidgetKey } from "../apps/calendar/index.ts";
 import { clockApp } from "../apps/clock/index.ts";
+import { petApp } from "../apps/pet/index.ts";
 import { systemApp } from "../apps/system/index.ts";
 import type { ScreenProps } from "../apps/types.ts";
 import { weatherApp } from "../apps/weather/index.ts";
@@ -10,6 +11,7 @@ import { useDesktop } from "./store.ts";
 
 const { month: CalendarWidget } = calendarApp.widgets;
 const { clock: ClockWidget } = clockApp.widgets;
+const { pet: PetWidget } = petApp.widgets;
 const { weather: WeatherWidget } = weatherApp.widgets;
 const { network: NetworkWidget, resources: ResourcesWidget, sampling: SamplingWidget, thermal: ThermalWidget } = systemApp.widgets;
 
@@ -77,7 +79,9 @@ export function Home({ width, height }: ScreenProps) {
   const { t } = useTranslation();
   const colors = useTheme();
   const show = useDesktop((state) => state.show);
+  const showPet = useDesktop((state) => state.preferences.showPet);
   const overview = width >= 52 && height >= 20;
+  const hasFooter = height >= 4 && width >= 36;
   const rightWidth = Math.min(22, Math.floor(width / 2));
 
   useAppKeys(({ name }) => {
@@ -93,7 +97,8 @@ export function Home({ width, height }: ScreenProps) {
         <SamplingWidget x={width - rightWidth} y={0} width={rightWidth - 1} height={1} mode={overview ? "overview" : "compact"} />
       </box>
       {overview ? <OverviewWidgets width={width} height={height} /> : <CompactWidgets width={width} height={height} />}
-      {height >= 4 && width >= 36 && <Footer width={width} height={height} />}
+      {hasFooter && <Footer width={width} height={height} />}
+      {showPet && <PetWidget x={0} y={1} width={width} height={height - (hasFooter ? 3 : 1)} mode={overview ? "overview" : "compact"} />}
     </>
   );
 }

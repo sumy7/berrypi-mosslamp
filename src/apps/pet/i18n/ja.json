@@ -1,0 +1,10 @@
+{
+  "launcher": { "title": "ペット", "description": "デスクトップアニメとスクリーンセーバー" },
+  "showOnDesktop": "デスクトップ表示",
+  "choosePet": "ペットを選ぶ",
+  "startSaver": "セーバーを起動",
+  "pets": {
+    "mosslamp": "苔灯の看板娘",
+    "raspberrypi": "Raspberry Pi ロゴ"
+  }
+}

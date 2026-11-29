@@ -6,7 +6,7 @@ import { defaultPreferences, savePreferences, type Preferences } from "../prefer
 import { createStatusSampler, type Status } from "../system/status.ts";
 import { createSystemTelemetrySampler, type SystemTelemetry } from "../system/system-telemetry.ts";
 
-type View = "home" | "launcher" | AppId;
+type View = "home" | "launcher" | "pet-saver" | AppId;
 type PreferencesStatus = "idle" | "saving" | "saved" | "error";
 
 type DesktopState = {

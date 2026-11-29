@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { petIds, type PetId } from "./apps/pet/model.ts";
 import { defaultLocale, resolveLocale, type Locale } from "./i18n/locales.ts";
 import { themes, type ThemeId } from "./ui/theme.ts";
 import { weatherCities, type WeatherCity } from "./apps/weather/forecast.ts";
@@ -13,6 +14,8 @@ export type Preferences = {
   weekStart: "sunday" | "monday";
   showWeather: boolean;
   weatherCity: WeatherCity;
+  showPet: boolean;
+  pet: PetId;
 };
 
 export const defaultPreferences: Readonly<Preferences> = Object.freeze({
@@ -23,6 +26,8 @@ export const defaultPreferences: Readonly<Preferences> = Object.freeze({
   weekStart: "sunday",
   showWeather: true,
   weatherCity: "system",
+  showPet: false,
+  pet: "mosslamp",
 });
 
 const pendingWrites = new Map<string, Promise<void>>();
@@ -34,12 +39,16 @@ function preferencePath(): string {
 
 function validated(value: unknown): Preferences | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const { locale, theme, clockFormat, showSeconds, weekStart, showWeather, weatherCity } = value as Partial<Preferences>;
+  const { locale, theme, clockFormat, showSeconds, weekStart, showWeather, weatherCity, showPet, pet } = value as Partial<Preferences>;
   if (!theme || !themes.some((item) => item.id === theme) ||
       (clockFormat !== "24h" && clockFormat !== "12h") || typeof showSeconds !== "boolean" ||
       (weekStart !== "sunday" && weekStart !== "monday") || typeof showWeather !== "boolean" ||
       !weatherCity || !weatherCities.some((city) => city.id === weatherCity)) return null;
-  return { locale: resolveLocale(locale), theme, clockFormat, showSeconds, weekStart, showWeather, weatherCity };
+  return {
+    locale: resolveLocale(locale), theme, clockFormat, showSeconds, weekStart, showWeather, weatherCity,
+    showPet: typeof showPet === "boolean" ? showPet : defaultPreferences.showPet,
+    pet: pet && petIds.includes(pet) ? pet : defaultPreferences.pet,
+  };
 }
 
 export async function loadPreferences(): Promise<Preferences> {

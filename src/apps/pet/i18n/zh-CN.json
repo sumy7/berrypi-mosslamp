@@ -1,0 +1,10 @@
+{
+  "launcher": { "title": "宠物", "description": "桌面动画和屏保" },
+  "showOnDesktop": "在桌面显示",
+  "choosePet": "选择宠物",
+  "startSaver": "启动全屏屏保",
+  "pets": {
+    "mosslamp": "苔灯看板娘",
+    "raspberrypi": "树莓派标识"
+  }
+}
