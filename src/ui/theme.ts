@@ -90,8 +90,6 @@ export const themes: readonly Theme[] = [
   },
 ];
 
-export let colors: ThemePalette = themes[0].palette;
-
-export function setTheme(id: ThemeId): void {
-  colors = (themes.find((theme) => theme.id === id) ?? themes[0]).palette;
+export function themePalette(id: ThemeId): ThemePalette {
+  return (themes.find((theme) => theme.id === id) ?? themes[0]).palette;
 }

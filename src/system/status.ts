@@ -7,13 +7,15 @@ type WeatherSettings = { showWeather: boolean; weatherCity: WeatherCity };
 
 export function createStatusSampler(
   getWeatherSettings: () => WeatherSettings = () => ({ showWeather: true, weatherCity: "system" }),
-): () => Promise<Status> {
+) {
   const sampleMetrics = createMetricsSampler();
   let currentCity: WeatherCity | null = null;
   let reader: ReturnType<typeof createWeatherReader> | null = null;
+  let disposed = false;
   let pending: Promise<Status> | undefined;
 
   function readWeather(): Weather | null {
+    if (disposed) return null;
     const { showWeather, weatherCity } = getWeatherSettings();
     const city = showWeather ? weatherCity : null;
     if (city !== currentCity) {
@@ -29,8 +31,14 @@ export function createStatusSampler(
     return { ...metrics, weather: readWeather() };
   }
 
-  return () => {
-    readWeather();
-    return pending ??= sample().finally(() => { pending = undefined; });
+  return {
+    sample() {
+      readWeather();
+      return pending ??= sample().finally(() => { pending = undefined; });
+    },
+    dispose() {
+      disposed = true;
+      reader?.dispose();
+    },
   };
 }

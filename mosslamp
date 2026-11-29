@@ -61,7 +61,7 @@ install_project() {
     cp -R "$source/src" "$stage/"
     install -d "$stage/support"
     install -m 644 "$source/support/terminal-host.py" "$source/support/mosslamp.service" "$stage/support/"
-    cp "$source/package.json" "$source/bun.lock" "$stage/"
+    cp "$source/package.json" "$source/bun.lock" "$source/tsconfig.json" "$stage/"
     if [ -n "$typelibs" ]; then
         install -d "$stage/support/typelib"
         install -m 644 "$typelibs/Vte-2.91.typelib" "$stage/support/typelib/Vte-2.91.typelib"

@@ -1,0 +1,59 @@
+import type { CalendarDate } from "../calendar.ts";
+import { locales, type Locale } from "../i18n/index.ts";
+
+const timeZone = process.env.MOSSLAMP_TIMEZONE?.trim() || "Asia/Shanghai";
+const clockOptions = { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" } as const;
+const clockFormat = new Intl.DateTimeFormat("zh-CN", { ...clockOptions, hourCycle: "h23" });
+const clockFormat12h = Object.fromEntries(locales.map((locale) =>
+  [locale, new Intl.DateTimeFormat(locale, { ...clockOptions, hourCycle: "h12" })],
+));
+const dateFormat = new Intl.DateTimeFormat("zh-CN", {
+  timeZone, year: "numeric", month: "numeric", day: "numeric", weekday: "short",
+});
+const englishDate = new Intl.DateTimeFormat("en", { timeZone, month: "short", day: "numeric", weekday: "short" });
+const traditionalWeekday = new Intl.DateTimeFormat("zh-TW", { timeZone, weekday: "short" });
+const japaneseDate = new Intl.DateTimeFormat("ja", { timeZone, month: "long", day: "numeric", weekday: "short" });
+const clockDigits = [
+  ["███", "█ █", "█ █", "█ █", "███"], [" ██", "  █", "  █", "  █", "  █"],
+  ["███", "  █", "███", "█  ", "███"], ["███", "  █", "███", "  █", "███"],
+  ["█ █", "█ █", "███", "  █", "  █"], ["███", "█  ", "███", "  █", "███"],
+  ["███", "█  ", "███", "█ █", "███"], ["███", "  █", "  █", " █ ", " █ "],
+  ["███", "█ █", "███", "█ █", "███"], ["███", "█ █", "███", "  █", "███"],
+];
+const secondDigits = clockDigits.map((digit) => {
+  const rows = ["   ", ...digit];
+  const halfBlocks = [" ", "▄", "▀", "█"];
+  return [0, 2, 4].map((row) => [...rows[row]].map((top, column) => {
+    const bottom = rows[row + 1][column];
+    return halfBlocks[Number(top === "█") * 2 + Number(bottom === "█")];
+  }).join(""));
+});
+
+function parts(format: Intl.DateTimeFormat, date: Date) {
+  return Object.fromEntries(format.formatToParts(date).map(({ type, value }) => [type, value]));
+}
+
+export function calendarDate(now: Date): CalendarDate {
+  const { year, month, day } = parts(dateFormat, now);
+  return { year: Number(year), month: Number(month), day: Number(day) };
+}
+
+export function dateLines(now: Date) {
+  const { month, day, weekday } = parts(dateFormat, now);
+  return { month, day, weekday, english: englishDate.format(now),
+    traditionalWeekday: traditionalWeekday.format(now), japanese: japaneseDate.format(now) };
+}
+
+export function clockParts(now: Date, locale: Locale, format: "12h" | "24h") {
+  return parts(format === "12h" ? clockFormat12h[locale] : clockFormat, now);
+}
+
+export function clockFace(hour: string, minute: string) {
+  return [0, 1, 2, 3, 4].map((row) => [...`${hour}:${minute}`].map((digit) =>
+    digit === ":" ? [" ", "█", " ", "█", " "][row] : clockDigits[Number(digit)][row],
+  ).join(" ")).join("\n");
+}
+
+export function secondsFace(second: string) {
+  return [0, 1, 2].map((row) => [...second].map((digit) => secondDigits[Number(digit)][row]).join(" ")).join("\n");
+}

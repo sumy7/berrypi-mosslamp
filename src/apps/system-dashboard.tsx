@@ -1,17 +1,18 @@
-import { ScrollBoxRenderable, TextRenderable, type BoxRenderable, type CliRenderer } from "@opentui/core";
+import type { ScrollBoxRenderable } from "@opentui/core";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useDesktop } from "../desktop/store.ts";
+import { tr } from "../i18n/index.ts";
 import type { Status } from "../system/status.ts";
 import type { SystemTelemetry } from "../system/system-telemetry.ts";
-import { tr } from "../i18n/index.ts";
-import { colors } from "../ui/theme.ts";
-import { createWindow } from "../ui/window.ts";
+import { isBackKey, useAppKeys, useTheme } from "../ui/hooks.ts";
+import { clipText, position, ScrollList } from "../ui/primitives.tsx";
+import { Window } from "../ui/window.tsx";
 
 const tabCount = 5;
 const unknown = "--";
 
-type Actions = { back: () => void; refresh: () => void };
 type Tone = "plain" | "caption" | "meter" | "warning";
 type Row = { text: string; tone: Tone };
-type RowNode = { renderable: TextRenderable; row: Row };
 
 function size(value: string): number {
   return Bun.stringWidth(value);
@@ -22,18 +23,8 @@ function clean(value: string | number | null | undefined): string {
   return String(value).replace(/[\u0000-\u001f\u007f]/g, " ");
 }
 
-function clip(value: string, width: number): string {
-  if (size(value) <= width) return value;
-  let result = "";
-  for (const character of value) {
-    if (size(result + character + "…") > width) break;
-    result += character;
-  }
-  return width > 0 ? result + "…" : "";
-}
-
 function wrap(value: string, width: number): string[] {
-  if (width < 3) return [clip(value, width)];
+  if (width < 3) return [clipText(value, width)];
   const lines: string[] = [];
   let remaining = value.trim();
   while (size(remaining) > width) {
@@ -91,10 +82,10 @@ function rowsFor(tab: number, width: number, status: Status | null, extra: Syste
   const rows: Row[] = [];
   const labelWidth = width >= 45 ? 15 : 12;
   const valueWidth = width - labelWidth;
-  const title = (text: string) => { rows.push({ text: clip(text, width), tone: "caption" }); };
+  const title = (text: string) => { rows.push({ text: clipText(text, width), tone: "caption" }); };
   const gap = () => { rows.push({ text: "", tone: "plain" }); };
   const item = (label: string, value: string | number | null | undefined, tone: Tone = "plain") => {
-    const key = clip(label, labelWidth - 1);
+    const key = clipText(label, labelWidth - 1);
     const prefix = key + " ".repeat(Math.max(1, labelWidth - size(key)));
     const lines = wrap(clean(value), valueWidth);
     for (const [index, line] of lines.entries()) {
@@ -209,159 +200,77 @@ function rowsFor(tab: number, width: number, status: Status | null, extra: Syste
   return rows;
 }
 
-function position(left: number, top: number, width: number, height: number) {
-  return { position: "absolute" as const, left, top, width, height };
-}
-
 const rowColor = { plain: "ink", caption: "accent", meter: "active", warning: "alert" } as const;
 
-export function systemDashboardTitle() {
-  return tr("系统监控", "System Dashboard", "系統監控", "システム監視");
-}
+export function SystemDashboard({ width, height }: { width: number; height: number }) {
+  const colors = useTheme();
+  const status = useDesktop((state) => state.status);
+  const telemetry = useDesktop((state) => state.telemetry);
+  const show = useDesktop((state) => state.show);
+  const refresh = useDesktop((state) => state.refresh);
+  const [tab, setTab] = useState(0);
+  const scroll = useRef<ScrollBoxRenderable>(null);
+  const offsets = useRef(Array<number>(tabCount).fill(0));
+  const compact = width < 52;
+  const barWidth = compact ? 2 : 3;
+  const hasRoom = width >= 24 && height >= 4;
+  const back = () => show("home");
+  const refreshNow = () => { void refresh(); };
 
-export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
-  const offsets = Array<number>(tabCount).fill(0);
-  let tab = 0;
-  let status: Status | null = null;
-  let telemetry: SystemTelemetry | null = null;
-  let window: ReturnType<typeof createWindow> | null = null;
-  let scroll: ScrollBoxRenderable | null = null;
-  let rowNodes: RowNode[] = [];
+  useLayoutEffect(() => {
+    scroll.current?.scrollTo(offsets.current[tab]);
+  }, [tab, hasRoom]);
 
-  function fillRows(bodyWidth: number) {
-    if (!scroll) return;
-    const rows = rowsFor(tab, bodyWidth, status, telemetry);
-    while (rowNodes.length > rows.length) {
-      const entry = rowNodes.pop()!;
-      scroll.remove(entry.renderable);
-      entry.renderable.destroyRecursively();
-    }
-    for (const [index, row] of rows.entries()) {
-      const entry = rowNodes[index];
-      if (entry) {
-        if (entry.row.text !== row.text) entry.renderable.content = row.text;
-        if (entry.row.tone !== row.tone) entry.renderable.fg = colors[rowColor[row.tone]];
-        entry.row = row;
-        continue;
-      }
-      const renderable = new TextRenderable(renderer, {
-        content: row.text,
-        width: "100%",
-        height: 1,
-        flexShrink: 0,
-        fg: colors[rowColor[row.tone]],
-        selectable: false,
-        wrapMode: "none",
-      });
-      scroll.add(renderable);
-      rowNodes.push({ renderable, row });
-    }
-  }
-
-  const barWidth = () => window!.bodyWidth >= 52 ? 3 : 2;
-  const rowWidth = () => window!.bodyWidth - 2 - barWidth();
-
-  function mountScroll() {
-    if (!window || window.bodyWidth < 24 || window.bodyHeight < 1) return;
-    if (scroll) {
-      window.body.remove(scroll);
-      scroll.destroyRecursively();
-    }
-    rowNodes = [];
-    scroll = new ScrollBoxRenderable(renderer, {
-      ...position(0, 0, window.bodyWidth, window.bodyHeight),
-      scrollY: true,
-      scrollX: false,
-      contentOptions: { flexDirection: "column" },
-      viewportOptions: { paddingLeft: 1, paddingRight: 1 },
-      backgroundColor: colors.panel,
-      verticalScrollbarOptions: {
-        width: barWidth(),
-        showArrows: false,
-        trackOptions: { backgroundColor: colors.track, foregroundColor: colors.active },
-      },
-    });
-    window.body.add(scroll);
-    fillRows(rowWidth());
-    scroll.scrollTo(offsets[tab]);
-  }
-
-  function rememberScroll() {
-    if (scroll) offsets[tab] = scroll.scrollTop;
-  }
-
-  function changeTab(next: number) {
-    next = (next + tabCount) % tabCount;
+  function changeTab(index: number) {
+    const next = (index + tabCount) % tabCount;
     if (next === tab) return;
-    rememberScroll();
-    tab = next;
-    window?.setActiveTab(tab);
-    mountScroll();
+    if (scroll.current) offsets.current[tab] = scroll.current.scrollTop;
+    setTab(next);
   }
 
-  function unmount() {
-    if (!window) return;
-    rememberScroll();
-    window.root.parent?.remove(window.root);
-    window.root.destroyRecursively();
-    window = null;
-    scroll = null;
-    rowNodes = [];
-  }
-
-  function mount(parent: BoxRenderable, columns: number, rows: number) {
-    unmount();
-    const compact = columns < 52;
-    const labels = [
-      tr("1 总览", compact ? "1 Info" : "1 Overview", "1 總覽", "1 概要"),
-      "2 CPU",
-      tr("3 内存", compact ? "3 RAM" : "3 Memory", "3 記憶體", "3 メモリ"),
-      tr("4 存储", compact ? "4 Disk" : "4 Storage", "4 儲存", "4 ディスク"),
-      tr("5 网络", compact ? "5 Net" : "5 Network", "5 網路", "5 ネット"),
-    ];
-    window = createWindow(renderer, parent, columns, rows, {
-      title: systemDashboardTitle(),
-      tabs: labels.map((label, index) => ({
-        label: columns < 30 ? label.replace(" ", "") : label,
-        action: () => changeTab(index),
-      })),
-      activeTab: tab,
-      back: actions.back,
-      menu: [
-        { label: tr("[R 刷新]", "[R Refresh]", "[R 重新整理]", "[R 更新]"), action: actions.refresh },
-      ],
-    });
-    mountScroll();
-  }
-
-  function update(nextStatus: Status | null, nextTelemetry: SystemTelemetry | null) {
-    status = nextStatus;
-    telemetry = nextTelemetry;
-    if (window) fillRows(rowWidth());
-  }
-
-  function handleKey(name: string, shift = false): boolean {
+  useAppKeys(({ name, shift }) => {
     if (/^[1-5]$/.test(name)) changeTab(Number(name) - 1);
     else if (name === "left" || (name === "tab" && shift)) changeTab(tab - 1);
     else if (name === "right" || name === "tab") changeTab(tab + 1);
-    else if (name === "up") scroll?.scrollBy(-1);
-    else if (name === "down") scroll?.scrollBy(1);
-    else if (name === "pageup") scroll?.scrollBy(-1, "viewport");
-    else if (name === "pagedown") scroll?.scrollBy(1, "viewport");
-    else if (name === "home") scroll?.scrollTo(0);
-    else if (name === "end") scroll?.scrollTo(Infinity);
-    else if (name === "escape" || name === "b") actions.back();
-    else if (name === "r") actions.refresh();
+    else if (name === "up") scroll.current?.scrollBy(-1);
+    else if (name === "down") scroll.current?.scrollBy(1);
+    else if (name === "pageup") scroll.current?.scrollBy(-1, "viewport");
+    else if (name === "pagedown") scroll.current?.scrollBy(1, "viewport");
+    else if (name === "home") scroll.current?.scrollTo(0);
+    else if (name === "end") scroll.current?.scrollTo(Infinity);
+    else if (isBackKey(name)) back();
+    else if (name === "r") refreshNow();
     else return false;
     return true;
-  }
+  });
 
-  function reset() {
-    offsets.fill(0);
-    tab = 0;
-    window?.setActiveTab(tab);
-    mountScroll();
-  }
+  const labels = [
+    tr("1 总览", compact ? "1 Info" : "1 Overview", "1 總覽", "1 概要"),
+    "2 CPU",
+    tr("3 内存", compact ? "3 RAM" : "3 Memory", "3 記憶體", "3 メモリ"),
+    tr("4 存储", compact ? "4 Disk" : "4 Storage", "4 儲存", "4 ディスク"),
+    tr("5 网络", compact ? "5 Net" : "5 Network", "5 網路", "5 ネット"),
+  ];
+  const tabs = labels.map((label, index) => ({
+    label: width < 30 ? label.replace(" ", "") : label,
+    action: () => changeTab(index),
+  }));
+  const rows = hasRoom ? rowsFor(tab, width - 2 - barWidth, status, telemetry) : [];
 
-  return { mount, unmount, update, handleKey, reset };
+  return (
+    <Window width={width} height={height} title={tr("系统监控", "System Dashboard", "系統監控", "システム監視")}
+      tabs={tabs} activeTab={tab} back={back}
+      menu={[{ label: tr("[R 刷新]", "[R Refresh]", "[R 重新整理]", "[R 更新]"), action: refreshNow }]}>
+      {({ height: bodyHeight }) => hasRoom && (
+        <ScrollList key={tab} ref={scroll} {...position(0, 0, width, bodyHeight)} backgroundColor={colors.panel}
+          barWidth={barWidth} track={colors.track} thumb={colors.active} gutter={1}>
+          {rows.map((row, index) => (
+            <text key={index} width="100%" height={1} flexShrink={0} fg={colors[rowColor[row.tone]]} wrapMode="none" selectable={false}>
+              {row.text}
+            </text>
+          ))}
+        </ScrollList>
+      )}
+    </Window>
+  );
 }
