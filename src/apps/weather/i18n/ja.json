@@ -1,0 +1,21 @@
+{
+  "cachedForecast": "前回の予報を表示",
+  "conditions": {
+    "clear": "晴れ",
+    "fog": "霧",
+    "mostlyClear": "おおむね晴れ",
+    "overcast": "曇り",
+    "partlyCloudy": "一部曇り",
+    "rain": "雨",
+    "snow": "雪",
+    "thunderstorms": "雷雨"
+  },
+  "locations": {
+    "beijing": "北京",
+    "chengdu": "成都",
+    "guangzhou": "広州",
+    "shanghai": "上海",
+    "system": "システム設定"
+  },
+  "unavailable": "天気を取得できません"
+}

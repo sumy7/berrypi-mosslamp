@@ -1,0 +1,22 @@
+{
+  "launcher": {
+    "title": "觸控測試",
+    "description": "五點觸控檢測"
+  },
+  "complete": "5 / 5 · 最大偏移 {{offset}} 格",
+  "enlargeTerminal": "請放大終端機視窗",
+  "hit": "已記錄 · 偏移 ({{x}}, {{y}}) 格",
+  "instruction": "{{step}} / 5 · 點按{{target}}目標中心",
+  "logError": "無法寫入測試日誌",
+  "miss": "未命中 · 觸控位置 ({{x}}, {{y}})",
+  "misses": "未命中 {{misses}} 次",
+  "reset": "[R 重測]",
+  "targets": {
+    "bottomLeft": "左下",
+    "bottomRight": "右下",
+    "center": "中央",
+    "topLeft": "左上",
+    "topRight": "右上"
+  },
+  "title": "觸控落點測試"
+}

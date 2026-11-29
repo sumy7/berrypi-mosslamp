@@ -1,0 +1,91 @@
+{
+  "launcher": {
+    "title": "カレンダー",
+    "description": "旧暦・休日・年の経過"
+  },
+  "dateSeparator": "、",
+  "holidayCountdown": "{{name}}まであと{{days}}日",
+  "holidayRange": "{{range}} 休日 · {{name}}",
+  "holidays": {
+    "doubleNinth": "重陽節",
+    "dragonBoat": "端午節",
+    "laba": "臘八節",
+    "laborDay": "労働節",
+    "lanternFestival": "元宵節",
+    "lunarNewYearEve": "旧暦の大晦日",
+    "midAutumn": "中秋節",
+    "nationalDay": "国慶節",
+    "newYear": "元日",
+    "qingming": "清明節",
+    "qixi": "七夕",
+    "springFestival": "春節"
+  },
+  "holidayToday": "今日から{{name}}の連休",
+  "holidayWorkdays": "  振替出勤 {{dates}}",
+  "legend": "休 休日    出 振替出勤",
+  "lunar": {
+    "animals": {
+      "dog": "犬",
+      "dragon": "竜",
+      "goat": "羊",
+      "horse": "馬",
+      "monkey": "猿",
+      "ox": "牛",
+      "pig": "猪",
+      "rabbit": "兎",
+      "rat": "鼠",
+      "rooster": "鶏",
+      "snake": "蛇",
+      "tiger": "虎"
+    },
+    "date": "{{month}}月{{day}}日",
+    "leapDate": "閏{{month}}月{{day}}日",
+    "year": "{{yearName}}年 · {{animal}}"
+  },
+  "lunarDate": "旧暦 {{date}}",
+  "lunarDateCompact": "旧暦 {{date}}",
+  "lunarUnavailable": "旧暦データなし",
+  "makeupDay": "振替出勤 · {{name}}",
+  "makeupDayCompact": "振替出勤",
+  "monthLabel": "{{year}}年{{month}}月",
+  "noSchedule": "この年の休日・振替出勤の予定はありません",
+  "noUpcomingHoliday": "発表済みの次の連休はありません",
+  "restDay": "休日 · {{name}}",
+  "restDayCompact": "休日",
+  "restMark": "休",
+  "selectedDate": "選択した日付",
+  "selectedDateLabel": "{{year}}年{{date}}（{{weekday}}）",
+  "shortDate": "{{month}}月{{day}}日",
+  "tabs": {
+    "holidays": "2 休日",
+    "month": "1 月間"
+  },
+  "today": "今日 {{date}}",
+  "todayButton": "[0 今日]",
+  "todayYearProgress": "今日 · 年の経過 {{progress}}",
+  "weekdays": {
+    "friday": "金",
+    "monday": "月",
+    "saturday": "土",
+    "sunday": "日",
+    "thursday": "木",
+    "tuesday": "火",
+    "wednesday": "水"
+  },
+  "workMark": "出",
+  "yearLabel": "{{year}}年",
+  "yearProgress": "年の経過 {{progress}}",
+  "widget": {
+    "calendarButton": "[M 暦]",
+    "currentMonth": "[0 今月]",
+    "holidayCountdown": "{{name}}まであと{{days}}日",
+    "holidayToday": "今日から{{name}}の連休",
+    "lunarDate": "旧暦 {{date}}",
+    "monthLabel": "{{year}}年{{month}}月",
+    "noHoliday": "発表済みの連休はありません",
+    "weekHeader": {
+      "monday": "月 火 水 木 金 土 日",
+      "sunday": "日 月 火 水 木 金 土"
+    }
+  }
+}

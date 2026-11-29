@@ -1,11 +1,9 @@
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { isLocale, type Locale } from "./i18n/index.ts";
+import { defaultLocale, resolveLocale, type Locale } from "./i18n/locales.ts";
 import { themes, type ThemeId } from "./ui/theme.ts";
-import { weatherCities, type WeatherCity } from "./system/weather.ts";
-
-export { weatherCities, type WeatherCity };
+import { weatherCities, type WeatherCity } from "./apps/weather/forecast.ts";
 
 export type Preferences = {
   locale: Locale;
@@ -18,7 +16,7 @@ export type Preferences = {
 };
 
 export const defaultPreferences: Readonly<Preferences> = Object.freeze({
-  locale: "zh-CN",
+  locale: defaultLocale,
   theme: "paper",
   clockFormat: "24h",
   showSeconds: false,
@@ -41,7 +39,7 @@ function validated(value: unknown): Preferences | null {
       (clockFormat !== "24h" && clockFormat !== "12h") || typeof showSeconds !== "boolean" ||
       (weekStart !== "sunday" && weekStart !== "monday") || typeof showWeather !== "boolean" ||
       !weatherCity || !weatherCities.some((city) => city.id === weatherCity)) return null;
-  return { locale: isLocale(locale) ? locale : defaultPreferences.locale, theme, clockFormat, showSeconds, weekStart, showWeather, weatherCity };
+  return { locale: resolveLocale(locale), theme, clockFormat, showSeconds, weekStart, showWeather, weatherCity };
 }
 
 export async function loadPreferences(): Promise<Preferences> {

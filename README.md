@@ -1,6 +1,6 @@
 # 苔灯 Mosslamp
 
-苔灯是一块跑在树莓派上的终端状态屏。主界面用 TypeScript、Bun 和 OpenTUI 编写，在小屏上全屏运行，支持触控和键盘输入。
+苔灯是一块跑在树莓派上的终端状态屏。主界面使用 TypeScript、Bun、React 和 OpenTUI，并通过 Zustand 管理导航、设置与采集状态，在小屏上全屏运行，支持触控和键盘输入。
 
 - 大字时钟、农历、可翻页月历和指定地点的天气
 - IP、上下行网速、CPU、内存、磁盘和温度
@@ -140,12 +140,16 @@ bun run start
 
 | 目录 | 内容 |
 | --- | --- |
-| `src/desktop/` | 桌面入口与启动器 |
-| `src/apps/` | 日历、系统监控、设置、触控和颜色测试 |
+| `src/desktop/` | 桌面入口、widget 布局、启动器和共享 Zustand 状态 |
+| `src/apps/` | 独立应用模块，包括日历、时钟、天气、系统监控、设置、触控和颜色测试 |
 | `src/ui/` | 应用共用的窗口、菜单和主题 |
-| `src/i18n/` | 语言切换和共用的本地化工具 |
-| `src/system/` | 系统指标和天气采集 |
+| `src/i18n/` | i18next 初始化、语言配置及桌面共用翻译 |
+| `src/system/` | 设备指标采集与状态汇总 |
+
+每个应用在自己的 `index.ts` 导出配置，并在 `i18n/` 维护四种语言的资源。应用 ID 同时用作 i18next 命名空间。带窗口的应用声明 `Screen` 和 `launcher`，启动器的标题和简介来自应用自己的翻译。
+
+应用可以导出 `widgets`，供桌面按位置、宽高和显示模式组合。时钟和天气作为桌面 widget 使用。新增模块在 `src/apps/index.ts` 注册，桌面布局在 `src/desktop/home.tsx` 定义。
 
 ## 天气数据
 
-系统读数在树莓派本机采集。天气功能把配置的经纬度作为查询参数发送到 Open-Meteo，并将天气代码转换为中文描述。天气数据由 Open-Meteo 提供，采用 CC BY 4.0。默认接入非商业 API。 [Open-Meteo](https://open-meteo.com/) · [CC BY 4.0 许可证](https://creativecommons.org/licenses/by/4.0/) · [许可与署名](https://open-meteo.com/en/licence) · [API 文档](https://open-meteo.com/en/docs)
+系统读数在树莓派本机采集。天气功能把配置的经纬度作为查询参数发送到 Open-Meteo，并按当前语言显示天气描述。天气数据由 Open-Meteo 提供，采用 CC BY 4.0。默认接入非商业 API。 [Open-Meteo](https://open-meteo.com/) · [CC BY 4.0 许可证](https://creativecommons.org/licenses/by/4.0/) · [许可与署名](https://open-meteo.com/en/licence) · [API 文档](https://open-meteo.com/en/docs)

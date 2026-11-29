@@ -1,0 +1,19 @@
+{
+  "common": {
+    "cancel": "取消",
+    "cancelButton": "[Esc 取消]",
+    "enlargeTerminal": "請放大終端機",
+    "homeButton": "[B 返回首頁]",
+    "refresh": "[R 重新整理]"
+  },
+  "home": {
+    "launcherButton": "[L 啟動器]",
+    "title": "苔燈 · Mosslamp"
+  },
+  "launcher": {
+    "confirmExit": "關閉苔燈並回到桌面？",
+    "exit": "回到桌面",
+    "title": "啟動器",
+    "exitDescription": "關閉苔燈全螢幕"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "launcher": {
+    "title": "設定",
+    "description": "テーマ・時計・天気"
+  },
+  "clock12": "12時間",
+  "clock24": "24時間",
+  "clockFormat": "時刻形式",
+  "language": "言語",
+  "monday": "月曜日",
+  "off": "オフ",
+  "on": "オン",
+  "showSeconds": "秒を表示",
+  "showWeather": "天気を表示",
+  "status": {
+    "error": "設定を保存できませんでした",
+    "saved": "保存しました",
+    "saving": "保存中"
+  },
+  "sunday": "日曜日",
+  "tabs": {
+    "appearance": "1 外観",
+    "clock": "2 時計",
+    "weather": "3 天気"
+  },
+  "theme": "テーマ",
+  "themes": {
+    "amber": "Amber",
+    "ice": "Ice",
+    "matrix": "Matrix",
+    "moss": "苔の緑",
+    "ocean": "Ocean",
+    "paper": "紙の白",
+    "raspberrypi": "Raspberry Pi",
+    "synthwave": "Synthwave"
+  },
+  "weatherCity": "天気の表示地域",
+  "weekStart": "週の開始曜日"
+}

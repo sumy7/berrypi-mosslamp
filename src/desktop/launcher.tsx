@@ -1,0 +1,133 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { launcherApps } from "../apps/index.ts";
+import { ChoiceMenu } from "../ui/choice-menu.tsx";
+import { isBackKey, isSelectKey, useAppKeys, useTheme } from "../ui/hooks.ts";
+import { Label, position, press } from "../ui/primitives.tsx";
+import { EnlargeTerminal, Window } from "../ui/window.tsx";
+import { useDesktop } from "./store.ts";
+
+const namespaces = ["desktop", ...launcherApps.map(({ id }) => id)] as const;
+
+function cardLayout(count: number, columns: number, bodyHeight: number) {
+  const across = columns >= 68 ? 3 : 2;
+  const rowCount = Math.ceil(count / across);
+  const columnGap = columns >= 52 ? 2 : 1;
+  const areaHeight = bodyHeight - 1;
+  const rowGap = areaHeight >= 3 * rowCount - 1 ? 1 : 0;
+  const cardHeight = areaHeight - rowGap * (rowCount - 1);
+  return Array.from({ length: count }, (_, index) => {
+    const row = Math.floor(index / across);
+    const column = index % across;
+    const cardsInRow = Math.min(across, count - row * across);
+    const cardWidth = columns - 2 - columnGap * (cardsInRow - 1);
+    const left = Math.floor(column * cardWidth / cardsInRow);
+    const top = Math.floor(row * cardHeight / rowCount);
+    return {
+      row,
+      bounds: position(1 + left + column * columnGap, 1 + top + row * rowGap,
+        Math.floor((column + 1) * cardWidth / cardsInRow) - left,
+        Math.floor((row + 1) * cardHeight / rowCount) - top),
+    };
+  });
+}
+
+export function Launcher({ width, height, quit }: { width: number; height: number; quit: () => void }) {
+  const { t } = useTranslation(namespaces);
+  const colors = useTheme();
+  const show = useDesktop((state) => state.show);
+  const selected = useDesktop((state) => state.launcherSelection);
+  const selectLauncher = useDesktop((state) => state.selectLauncher);
+  const [confirmExit, setConfirmExit] = useState(false);
+  const exitTitle = t("launcher.exit");
+  const compact = width < 34 || height < 10;
+
+  function confirmQuit() {
+    if (!compact) setConfirmExit(true);
+  }
+
+  const entries = [
+    ...launcherApps.map(({ id, launcher }) => {
+      const open = "open" in launcher ? launcher.open : undefined;
+      return {
+        id,
+        shortcut: launcher.shortcut,
+        title: t(`${id}:launcher.title`),
+        description: t(`${id}:launcher.description`),
+        open: open ?? (() => show(id)),
+      };
+    }),
+    { id: "desktop", shortcut: "q", title: exitTitle, description: t("launcher.exitDescription"), open: confirmQuit },
+  ];
+  const cards = compact ? [] : cardLayout(entries.length, width, height - (height < 16 ? 2 : 3));
+  const back = () => show("home");
+
+  function launch(index: number) {
+    const app = entries[index];
+    if (!app) return false;
+    selectLauncher(index);
+    app.open();
+    return true;
+  }
+
+  useAppKeys(({ name }) => {
+    if (confirmExit) return true;
+    if (isBackKey(name) || name === "l") { back(); return true; }
+    if (isSelectKey(name)) return launch(selected);
+    if (/^[1-9]$/.test(name)) return launch(Number(name) - 1);
+    const shortcut = entries.findIndex((app) => app.shortcut === name.toLowerCase());
+    if (shortcut !== -1) return launch(shortcut);
+
+    const current = cards[selected];
+    if (!current) return false;
+    if (name === "left" || name === "right") {
+      const next = selected + (name === "left" ? -1 : 1);
+      if (cards[next]?.row === current.row) selectLauncher(next);
+    } else if (name === "up" || name === "down") {
+      const row = current.row + (name === "up" ? -1 : 1);
+      const center = current.bounds.left + current.bounds.width / 2;
+      let nearest = Infinity;
+      let next = selected;
+      for (const [index, card] of cards.entries()) {
+        if (card.row !== row) continue;
+        const distance = Math.abs(card.bounds.left + card.bounds.width / 2 - center);
+        if (distance < nearest) {
+          nearest = distance;
+          next = index;
+        }
+      }
+      selectLauncher(next);
+    } else return false;
+    return true;
+  });
+
+  return (
+    <Window width={width} height={height} title={t("launcher.title")} back={back}
+      overlay={confirmExit && <ChoiceMenu width={width} height={height}
+        title={t("launcher.confirmExit")}
+        items={[{ label: t("common.cancel") }, { label: exitTitle }]}
+        selected={0} cancel={() => setConfirmExit(false)} select={(index) => {
+          setConfirmExit(false);
+          if (index === 1) quit();
+        }} />}>
+      {() => compact ? <EnlargeTerminal width={width} /> : cards.map(({ bounds }, index) => {
+        const app = entries[index];
+        const active = index === selected;
+        const showDescription = width >= 52 && bounds.height >= 4;
+        const showKey = bounds.height >= 2;
+        const firstLine = Math.floor((bounds.height - 1 - Number(showKey) - Number(showDescription)) / 2);
+        const descriptionColor = active ? colors.subtleActive : colors.muted;
+        return (
+          <box key={app.id} id={"launcher-" + app.id} {...bounds}
+            backgroundColor={active ? colors.active : colors.marker} onMouseDown={press(() => launch(index))}>
+            <Label y={firstLine} width={bounds.width} fg={active ? colors.onActive : colors.ink} align="center">{app.title}</Label>
+            {showDescription && <Label x={1} y={firstLine + 1} width={bounds.width - 2} fg={descriptionColor} align="center">{app.description}</Label>}
+            {showKey && <Label y={firstLine + 1 + Number(showDescription)} width={bounds.width} fg={descriptionColor} align="center">
+              {`[${index + 1} · ${app.shortcut.toUpperCase()}]`}
+            </Label>}
+          </box>
+        );
+      })}
+    </Window>
+  );
+}

@@ -1,0 +1,39 @@
+{
+  "launcher": {
+    "title": "Settings",
+    "description": "Language, themes and preferences"
+  },
+  "clock12": "12-hour",
+  "clock24": "24-hour",
+  "clockFormat": "Clock format",
+  "language": "Language",
+  "monday": "Monday",
+  "off": "Off",
+  "on": "On",
+  "showSeconds": "Show seconds",
+  "showWeather": "Show weather",
+  "status": {
+    "error": "Could not save settings",
+    "saved": "Saved",
+    "saving": "Saving"
+  },
+  "sunday": "Sunday",
+  "tabs": {
+    "appearance": "1 Appearance",
+    "clock": "2 Clock",
+    "weather": "3 Weather"
+  },
+  "theme": "Theme",
+  "themes": {
+    "amber": "Amber",
+    "ice": "Ice",
+    "matrix": "Matrix",
+    "moss": "Moss green",
+    "ocean": "Ocean",
+    "paper": "Paper white",
+    "raspberrypi": "Raspberry Pi",
+    "synthwave": "Synthwave"
+  },
+  "weatherCity": "Weather city",
+  "weekStart": "Week starts on"
+}

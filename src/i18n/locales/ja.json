@@ -1,0 +1,19 @@
+{
+  "common": {
+    "cancel": "キャンセル",
+    "cancelButton": "[Esc キャンセル]",
+    "enlargeTerminal": "端末を拡大してください",
+    "homeButton": "[B ホーム]",
+    "refresh": "[R 更新]"
+  },
+  "home": {
+    "launcherButton": "[L ランチャー]",
+    "title": "Mosslamp"
+  },
+  "launcher": {
+    "confirmExit": "デスクトップに戻りますか？",
+    "exit": "デスクトップに戻る",
+    "title": "ランチャー",
+    "exitDescription": "Mosslampを終了"
+  }
+}

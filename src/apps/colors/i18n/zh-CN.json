@@ -1,0 +1,8 @@
+{
+  "launcher": {
+    "title": "颜色测试",
+    "description": "调色盘和全屏纯色"
+  },
+  "fullHint": "点色块全屏 · 再点返回",
+  "shortHint": "点色块全屏"
+}

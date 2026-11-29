@@ -1,0 +1,19 @@
+{
+  "common": {
+    "cancel": "Cancel",
+    "cancelButton": "[Esc Cancel]",
+    "enlargeTerminal": "Enlarge the terminal",
+    "homeButton": "[B Home]",
+    "refresh": "[R Refresh]"
+  },
+  "home": {
+    "launcherButton": "[L Launcher]",
+    "title": "Mosslamp"
+  },
+  "launcher": {
+    "confirmExit": "Close Mosslamp and exit?",
+    "exit": "Exit to Desktop",
+    "title": "Launcher",
+    "exitDescription": "Close Mosslamp"
+  }
+}

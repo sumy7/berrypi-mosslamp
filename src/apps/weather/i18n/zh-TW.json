@@ -1,0 +1,21 @@
+{
+  "cachedForecast": "顯示上次預報",
+  "conditions": {
+    "clear": "晴",
+    "fog": "霧",
+    "mostlyClear": "少雲",
+    "overcast": "陰",
+    "partlyCloudy": "多雲",
+    "rain": "雨",
+    "snow": "雪",
+    "thunderstorms": "雷雨"
+  },
+  "locations": {
+    "beijing": "北京",
+    "chengdu": "成都",
+    "guangzhou": "廣州",
+    "shanghai": "上海",
+    "system": "系統設定"
+  },
+  "unavailable": "天氣暫時無法取得"
+}

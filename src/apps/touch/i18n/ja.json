@@ -1,0 +1,22 @@
+{
+  "launcher": {
+    "title": "タッチテスト",
+    "description": "5か所のタッチ位置を測定"
+  },
+  "complete": "5 / 5 · 最大のずれ {{offset}} マス",
+  "enlargeTerminal": "端末ウィンドウを拡大してください",
+  "hit": "記録済み · ずれ ({{x}}, {{y}}) マス",
+  "instruction": "{{step}} / 5 · {{target}}の目印の中心をタップ",
+  "logError": "テストログを書き込めません",
+  "miss": "範囲外 · タップ位置 ({{x}}, {{y}})",
+  "misses": "失敗 {{misses}} 回",
+  "reset": "[R やり直す]",
+  "targets": {
+    "bottomLeft": "左下",
+    "bottomRight": "右下",
+    "center": "中央",
+    "topLeft": "左上",
+    "topRight": "右上"
+  },
+  "title": "タッチ位置テスト"
+}

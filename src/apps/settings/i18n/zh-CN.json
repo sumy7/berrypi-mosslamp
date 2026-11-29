@@ -1,0 +1,39 @@
+{
+  "launcher": {
+    "title": "设置",
+    "description": "主题、时钟和天气"
+  },
+  "clock12": "12 小时",
+  "clock24": "24 小时",
+  "clockFormat": "时制",
+  "language": "语言",
+  "monday": "星期一",
+  "off": "关闭",
+  "on": "开启",
+  "showSeconds": "显示秒数",
+  "showWeather": "显示天气",
+  "status": {
+    "error": "设置保存失败",
+    "saved": "已保存",
+    "saving": "正在保存"
+  },
+  "sunday": "星期日",
+  "tabs": {
+    "appearance": "1 外观",
+    "clock": "2 时钟",
+    "weather": "3 天气"
+  },
+  "theme": "主题",
+  "themes": {
+    "amber": "Amber",
+    "ice": "Ice",
+    "matrix": "Matrix",
+    "moss": "苔绿",
+    "ocean": "Ocean",
+    "paper": "纸白",
+    "raspberrypi": "Raspberry Pi",
+    "synthwave": "Synthwave"
+  },
+  "weatherCity": "天气城市",
+  "weekStart": "一周起始日"
+}
