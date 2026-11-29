@@ -221,7 +221,7 @@ function fresh() {
 }
 
 function stateLine() {
-  if (fresh() && status) return "实时 · " + clockFormat.format(new Date(status.sampledAt));
+  if (fresh()) return "";
   return status ? "采集异常 · 保留上次读数" : polling ? "正在读取状态" : "状态数据不可用";
 }
 
@@ -266,8 +266,8 @@ function clockParts() {
 }
 
 function clockDetails() {
-  const { dayPeriod, second } = clockParts();
-  return [dayPeriod, preferences.showSeconds ? `${second} 秒` : "", lunarLine()].filter(Boolean).join(" · ");
+  const { dayPeriod } = clockParts();
+  return [dayPeriod, lunarLine()].filter(Boolean).join(" · ");
 }
 
 function compactClock() {
@@ -276,12 +276,26 @@ function compactClock() {
   return [dayPeriod, time, dateLine()].filter(Boolean).join("  ");
 }
 
-function clock() {
-  const { hour, minute } = clockParts();
-  const display = `${hour}:${minute}`;
+function clock(includeSeconds: boolean) {
+  const { hour, minute, second } = clockParts();
+  const display = includeSeconds ? `${hour}:${minute}:${second}` : `${hour}:${minute}`;
   return [0, 1, 2, 3, 4].map((row) => [...display].map((digit) =>
     digit === ":" ? [" ", "█", " ", "█", " "][row] : clockDigits[Number(digit)][row],
   ).join(" ")).join("\n");
+}
+
+function drawClock(x: number, y: number, width: number) {
+  const minutesWidth = 17;
+  const fullSecondsWidth = 27;
+  if (preferences.showSeconds && width < fullSecondsWidth) {
+    const secondsWidth = 3;
+    const start = x + Math.floor((width - minutesWidth - 1 - secondsWidth) / 2);
+    text(start, y, minutesWidth, () => clock(false), colors.accent, 5);
+    text(start + minutesWidth + 1, y + 2, secondsWidth, () => `:${clockParts().second}`, colors.accent);
+  } else {
+    text(x, y, width, () => clock(preferences.showSeconds), colors.accent, 5, "center");
+  }
+  text(x, y + 5, width, clockDetails, colors.muted, 1, "center");
 }
 
 function drawCalendar(x: number, y: number, width: number, height: number) {
@@ -334,8 +348,7 @@ function drawOverview(width: number, height: number) {
   box(1, panelTop, clockWidth, panelHeight, colors.panel, { border: true });
   text(2, panelTop + 1, clockWidth - 2, dateLine, colors.muted, 1, "center");
   const clockY = panelTop + Math.max(2, Math.floor((panelHeight - 8) / 2));
-  text(2, clockY, clockWidth - 2, clock, colors.accent, 5, "center");
-  text(2, clockY + 5, clockWidth - 2, clockDetails, colors.muted, 1, "center");
+  drawClock(2, clockY, clockWidth - 2);
   if (preferences.showWeather) {
     text(2, panelTop + panelHeight - 3, clockWidth - 2, weather, colors.ink, 1, "center", undefined, scene, weatherAttribution);
     text(
