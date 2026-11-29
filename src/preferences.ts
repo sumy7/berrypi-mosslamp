@@ -1,12 +1,14 @@
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { themes, type ThemeId } from "./theme.ts";
-import { weatherCities, type WeatherCity } from "./weather.ts";
+import { isLocale, type Locale } from "./i18n/index.ts";
+import { themes, type ThemeId } from "./ui/theme.ts";
+import { weatherCities, type WeatherCity } from "./system/weather.ts";
 
 export { weatherCities, type WeatherCity };
 
 export type Preferences = {
+  locale: Locale;
   theme: ThemeId;
   clockFormat: "24h" | "12h";
   showSeconds: boolean;
@@ -16,6 +18,7 @@ export type Preferences = {
 };
 
 export const defaultPreferences: Readonly<Preferences> = Object.freeze({
+  locale: "zh-CN",
   theme: "paper",
   clockFormat: "24h",
   showSeconds: false,
@@ -33,12 +36,12 @@ function preferencePath(): string {
 
 function validated(value: unknown): Preferences | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const { theme, clockFormat, showSeconds, weekStart, showWeather, weatherCity } = value as Partial<Preferences>;
+  const { locale, theme, clockFormat, showSeconds, weekStart, showWeather, weatherCity } = value as Partial<Preferences>;
   if (!theme || !themes.some((item) => item.id === theme) ||
       (clockFormat !== "24h" && clockFormat !== "12h") || typeof showSeconds !== "boolean" ||
       (weekStart !== "sunday" && weekStart !== "monday") || typeof showWeather !== "boolean" ||
       !weatherCity || !weatherCities.some((city) => city.id === weatherCity)) return null;
-  return { theme, clockFormat, showSeconds, weekStart, showWeather, weatherCity };
+  return { locale: isLocale(locale) ? locale : defaultPreferences.locale, theme, clockFormat, showSeconds, weekStart, showWeather, weatherCity };
 }
 
 export async function loadPreferences(): Promise<Preferences> {

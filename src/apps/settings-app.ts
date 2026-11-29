@@ -1,6 +1,8 @@
 import { BoxRenderable, ScrollBoxRenderable, TextRenderable, type CliRenderer, type MouseEvent } from "@opentui/core";
-import { weatherCities, type Preferences } from "./preferences.ts";
-import { colors, themes } from "./theme.ts";
+import { tr } from "../i18n/index.ts";
+import { weatherCities, type Preferences, type WeatherCity } from "../preferences.ts";
+import { colors, themes } from "../ui/theme.ts";
+import { clipText, createWindow } from "../ui/window.ts";
 
 type Actions = {
   back: () => void;
@@ -16,10 +18,16 @@ type Option = {
   swatches?: readonly string[];
 };
 type Entry = { heading: string } | Option;
-type Button = { box: BoxRenderable; label: TextRenderable };
-type OptionNode = Button & { option: Option; value?: TextRenderable; index: number; caption: string };
+type OptionNode = { box: BoxRenderable; label: TextRenderable; option: Option; value?: TextRenderable; caption: string };
 
-const tabs = ["1 外观", "2 时钟", "3 天气"];
+const tabCount = 3;
+const englishCityNames: Record<WeatherCity, string> = {
+  system: "System location", beijing: "Beijing", shanghai: "Shanghai", guangzhou: "Guangzhou", chengdu: "Chengdu",
+};
+
+function tabLabels() {
+  return [tr("1 外观", "1 Appearance"), tr("2 时钟", "2 Clock"), tr("3 天气", "3 Weather")];
+}
 
 function choice<K extends keyof Preferences>(field: K, value: Preferences[K], label: string): Option {
   return {
@@ -34,44 +42,39 @@ function toggle(field: "showSeconds" | "showWeather", label: string): Option {
     label,
     checked: (preferences) => preferences[field],
     patch: (preferences) => ({ [field]: !preferences[field] }),
-    value: (preferences) => preferences[field] ? "开启" : "关闭",
+    value: (preferences) => preferences[field] ? tr("开启", "On") : tr("关闭", "Off"),
   };
 }
 
 function entriesFor(tab: number): Entry[] {
   if (tab === 0) {
-    return themes.map(({ id, name, palette }) => ({
-      ...choice("theme", id, name),
-      swatches: [palette.paper, palette.forest, palette.button, palette.accent, palette.active],
-    }));
+    return [
+      { heading: tr("语言", "Language") },
+      choice("locale", "zh-CN", "简体中文"),
+      choice("locale", "en", "English"),
+      { heading: tr("主题", "Theme") },
+      ...themes.map(({ id, name, palette }) => ({
+        ...choice("theme", id, tr(name, id === "paper" ? "Paper white" : id === "moss" ? "Moss green" : name)),
+        swatches: [palette.paper, palette.forest, palette.button, palette.accent, palette.active],
+      })),
+    ];
   }
   if (tab === 1) {
     return [
-      { heading: "时制" },
-      choice("clockFormat", "24h", "24 小时"),
-      choice("clockFormat", "12h", "12 小时"),
-      toggle("showSeconds", "显示秒数"),
-      { heading: "一周起始日" },
-      choice("weekStart", "sunday", "星期日"),
-      choice("weekStart", "monday", "星期一"),
+      { heading: tr("时制", "Clock format") },
+      choice("clockFormat", "24h", tr("24 小时", "24-hour")),
+      choice("clockFormat", "12h", tr("12 小时", "12-hour")),
+      toggle("showSeconds", tr("显示秒数", "Show seconds")),
+      { heading: tr("一周起始日", "First day of week") },
+      choice("weekStart", "sunday", tr("星期日", "Sunday")),
+      choice("weekStart", "monday", tr("星期一", "Monday")),
     ];
   }
   return [
-    toggle("showWeather", "显示天气"),
-    { heading: "天气城市" },
-    ...weatherCities.map(({ id, label }) => choice("weatherCity", id, label)),
+    toggle("showWeather", tr("显示天气", "Show weather")),
+    { heading: tr("天气城市", "Weather city") },
+    ...weatherCities.map(({ id, label }) => choice("weatherCity", id, tr(label, englishCityNames[id]))),
   ];
-}
-
-function clip(value: string, width: number): string {
-  if (width <= 0) return "";
-  if (Bun.stringWidth(value) <= width) return value;
-  let prefix = "";
-  for (const character of value) {
-    if (Bun.stringWidth(prefix + character + "…") > width) break;
-    prefix += character;
-  }
-  return prefix + "…";
 }
 
 function position(left: number, top: number, width: number, height: number) {
@@ -88,27 +91,18 @@ function onPress(action: () => void) {
 }
 
 export function createSettingsApp(renderer: CliRenderer, actions: Actions) {
-  const offsets = tabs.map(() => 0);
-  const focused = tabs.map(() => 0);
+  const offsets = new Array<number>(tabCount).fill(0);
+  const focused = new Array<number>(tabCount).fill(0);
   let tab = 0;
-  let width = 0;
-  let height = 0;
-  let page: BoxRenderable | null = null;
+  let frame: ReturnType<typeof createWindow> | null = null;
   let scroll: ScrollBoxRenderable | null = null;
-  let header: BoxRenderable | null = null;
-  let title: TextRenderable | null = null;
-  let statusNode: TextRenderable | null = null;
-  let fallback: TextRenderable | null = null;
-  let footer: Button | null = null;
-  let tabButtons: Button[] = [];
   let options: OptionNode[] = [];
-  let headings: TextRenderable[] = [];
 
   function text(parent: BoxRenderable, left: number, top: number, width: number, content: string,
     fg: string, textAlign: "left" | "center" | "right" = "left") {
     const node = new TextRenderable(renderer, {
       ...position(left, top, width, 1),
-      content: clip(content, width),
+      content: clipText(content, width),
       fg,
       textAlign,
       selectable: false,
@@ -118,49 +112,16 @@ export function createSettingsApp(renderer: CliRenderer, actions: Actions) {
     return node;
   }
 
-  function button(label: string, left: number, top: number, width: number, tap: () => void): Button {
-    const box = new BoxRenderable(renderer, {
-      ...position(left, top, width, 2),
-      backgroundColor: colors.forest,
-      onMouseDown: onPress(tap),
-    });
-    page!.add(box);
-    return { box, label: text(box, 0, 0, width, label, colors.chromeText, "center") };
-  }
-
-  function setButtonTheme(node: Button, background: string, foreground: string) {
-    node.box.backgroundColor = background;
-    node.label.fg = foreground;
-  }
-
   function update() {
-    if (!page) return;
-    page.backgroundColor = colors.paper;
-    if (header) header.backgroundColor = colors.forest;
-    if (title) title.fg = colors.chromeText;
-    if (fallback) fallback.fg = colors.ink;
-    if (statusNode) {
-      statusNode.fg = colors.chromeText;
-      statusNode.content = clip(actions.status(), Math.max(0, width - 9));
-    }
-    if (footer) setButtonTheme(footer, colors.forest, colors.chromeText);
-    for (const [index, node] of tabButtons.entries()) {
-      const active = index === tab;
-      setButtonTheme(node, active ? colors.active : colors.marker, active ? colors.onActive : colors.ink);
-    }
-    if (scroll) {
-      scroll.backgroundColor = colors.panel;
-      scroll.verticalScrollBar.trackOptions = { foregroundColor: colors.active, backgroundColor: colors.track };
-    }
-    for (const node of headings) node.fg = colors.accent;
-
+    if (!frame) return;
+    frame.setStatus(actions.status());
     const preferences = actions.preferences();
-    for (const node of options) {
-      const isFocused = node.index === focused[tab];
+    for (const [index, node] of options.entries()) {
+      const isFocused = index === focused[tab];
       const checked = node.option.checked(preferences);
       const swatchCells = node.option.swatches ? node.option.swatches.length * 2 + 1 : 0;
       const captionWidth = bodyWidth() - 2 - (node.value ? 7 : swatchCells);
-      const caption = clip(`${isFocused ? "›" : " "} [${checked ? "x" : " "}] ${node.option.label}`, captionWidth);
+      const caption = clipText(`${isFocused ? "›" : " "} [${checked ? "x" : " "}] ${node.option.label}`, captionWidth);
       if (node.caption !== caption) node.label.content = node.caption = caption;
       node.box.backgroundColor = isFocused ? colors.subtleActive : colors.panel;
       node.label.fg = checked ? colors.accent : colors.ink;
@@ -184,8 +145,8 @@ export function createSettingsApp(renderer: CliRenderer, actions: Actions) {
     update();
   }
 
-  const barWidth = () => width >= 52 ? 3 : 2;
-  const bodyWidth = () => width - barWidth() - 2;
+  const barWidth = () => frame!.bodyWidth >= 52 ? 3 : 2;
+  const bodyWidth = () => frame!.bodyWidth - barWidth() - 2;
 
   function addOption(option: Option) {
     const index = options.length;
@@ -208,19 +169,18 @@ export function createSettingsApp(renderer: CliRenderer, actions: Actions) {
         backgroundColor,
       }));
     }
-    options.push({ box, label, option, value, index, caption: "" });
+    options.push({ box, label, option, value, caption: "" });
   }
 
   function mountScroll() {
-    if (!page || width < 28 || height < 9) return;
+    if (!frame || frame.bodyWidth < 28 || frame.bodyHeight < 5) return;
     if (scroll) {
-      page.remove(scroll);
+      frame.body.remove(scroll);
       scroll.destroyRecursively();
     }
     options = [];
-    headings = [];
     scroll = new ScrollBoxRenderable(renderer, {
-      ...position(0, 3, width, height - 5),
+      ...position(0, 0, frame.bodyWidth, frame.bodyHeight),
       scrollY: true,
       scrollX: false,
       focusable: false,
@@ -233,16 +193,15 @@ export function createSettingsApp(renderer: CliRenderer, actions: Actions) {
         trackOptions: { backgroundColor: colors.track, foregroundColor: colors.active },
       },
     });
-    page.add(scroll);
+    frame.body.add(scroll);
     for (const entry of entriesFor(tab)) {
       if ("heading" in entry) {
         const heading = new TextRenderable(renderer, {
           width: "100%", height: 1, flexShrink: 0,
-          content: " " + clip(entry.heading, bodyWidth() - 1),
+          content: " " + clipText(entry.heading, bodyWidth() - 1),
           fg: colors.accent, wrapMode: "none", selectable: false,
         });
         scroll.add(heading);
-        headings.push(heading);
       } else addOption(entry);
     }
     focused[tab] = Math.min(focused[tab], Math.max(0, options.length - 1));
@@ -254,10 +213,11 @@ export function createSettingsApp(renderer: CliRenderer, actions: Actions) {
   }
 
   function changeTab(index: number) {
-    const next = (index + tabs.length) % tabs.length;
+    const next = (index + tabCount) % tabCount;
     if (next === tab) return;
     rememberScroll();
     tab = next;
+    frame?.setActiveTab(tab);
     mountScroll();
     update();
   }
@@ -272,48 +232,31 @@ export function createSettingsApp(renderer: CliRenderer, actions: Actions) {
   }
 
   function unmount() {
-    if (!page) return;
+    if (!frame) return;
     rememberScroll();
-    page.parent?.remove(page);
-    page.destroyRecursively();
-    page = null;
+    frame.root.parent?.remove(frame.root);
+    frame.root.destroyRecursively();
+    frame = null;
     scroll = null;
-    header = null;
-    title = null;
-    statusNode = null;
-    fallback = null;
-    footer = null;
-    tabButtons = [];
     options = [];
-    headings = [];
   }
 
   function mount(parent: BoxRenderable, columns: number, rows: number) {
     unmount();
-    width = columns;
-    height = rows;
-    page = new BoxRenderable(renderer, {
-      ...position(0, 0, width, height),
-      backgroundColor: colors.paper,
+    if (columns <= 0 || rows <= 0) return;
+    const compact = columns < 28 || rows < 9;
+    frame = createWindow(renderer, parent, columns, rows, {
+      title: tr("设置", "Settings"),
+      status: actions.status(),
+      tabs: compact ? [] : tabLabels().map((label, index) => ({ label, action: () => changeTab(index) })),
+      activeTab: tab,
+      back: actions.back,
     });
-    parent.add(page);
-    header = new BoxRenderable(renderer, {
-      ...position(0, 0, width, 1),
-      backgroundColor: colors.forest,
-    });
-    page.add(header);
-    title = text(header, 1, 0, Math.min(6, width - 1), "设置", colors.chromeText);
-    if (width > 9) statusNode = text(header, 8, 0, width - 9, "", colors.chromeText, "right");
-    if (height >= 4) footer = button("[B 返回主页]", 0, height - 2, width, actions.back);
-    if (width < 28 || height < 9) {
-      if (height >= 3) fallback = text(page, 1, 1, width - 2, "请放大终端", colors.ink);
-      update();
+    if (compact) {
+      if (frame.bodyHeight && frame.bodyWidth > 2) {
+        text(frame.body, 1, 0, frame.bodyWidth - 2, tr("请放大终端", "Enlarge the terminal"), colors.ink);
+      }
       return;
-    }
-    for (const [index, label] of tabs.entries()) {
-      const x = Math.floor(index * width / tabs.length);
-      const end = Math.floor((index + 1) * width / tabs.length);
-      tabButtons.push(button(label, x, 1, end - x, () => changeTab(index)));
     }
     mountScroll();
     update();
@@ -323,6 +266,7 @@ export function createSettingsApp(renderer: CliRenderer, actions: Actions) {
     tab = 0;
     offsets.fill(0);
     focused.fill(0);
+    frame?.setActiveTab(tab);
     mountScroll();
     update();
   }

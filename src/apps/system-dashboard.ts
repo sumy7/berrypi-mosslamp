@@ -1,9 +1,11 @@
-import { BoxRenderable, ScrollBoxRenderable, TextRenderable, type CliRenderer } from "@opentui/core";
-import type { Status } from "./status.ts";
-import type { SystemTelemetry } from "./system-telemetry.ts";
-import { colors } from "./theme.ts";
+import { ScrollBoxRenderable, TextRenderable, type BoxRenderable, type CliRenderer } from "@opentui/core";
+import type { Status } from "../system/status.ts";
+import type { SystemTelemetry } from "../system/system-telemetry.ts";
+import { tr } from "../i18n/index.ts";
+import { colors } from "../ui/theme.ts";
+import { createWindow } from "../ui/window.ts";
 
-const tabs = ["1 Overview", "2 CPU", "3 内存", "4 存储", "5 网络"];
+const tabCount = 5;
 const unknown = "--";
 
 type Actions = { back: () => void; refresh: () => void };
@@ -78,7 +80,7 @@ function uptime(value: number | null | undefined): string {
   const minutes = Math.floor(value / 60);
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor(minutes / 60) % 24;
-  return [days > 0 ? `${days}天` : "", hours > 0 || days > 0 ? `${hours}小时` : "", `${minutes % 60}分钟`].filter(Boolean).join(" ");
+  return [days > 0 ? `${days}${tr("天", "d")}` : "", hours > 0 || days > 0 ? `${hours}${tr("小时", "h")}` : "", `${minutes % 60}${tr("分钟", "m")}`].filter(Boolean).join(" ");
 }
 
 function flag(value: boolean | null | undefined, yes: string, no: string): string {
@@ -110,97 +112,97 @@ function rowsFor(tab: number, width: number, status: Status | null, extra: Syste
   };
   const thermal = (separate = false) => {
     const data = status?.temperature;
-    if (separate) title("温度与健康");
-    item("核心温度", number(data?.celsius, "°C", 1));
-    item("供电", flag(data?.undervoltage, "检测到欠压", "正常"), data?.undervoltage ? "warning" : "plain");
-    item("降频", flag(data?.throttled, "已降频", "未触发"), data?.throttled ? "warning" : "plain");
-    item("软温控", flag(data?.softLimit, "生效", "未触发"), data?.softLimit ? "warning" : "plain");
+    if (separate) title(tr("温度与健康", "Temperature and health"));
+    item(tr("核心温度", "Core temp"), number(data?.celsius, "°C", 1));
+    item(tr("供电", "Power"), flag(data?.undervoltage, tr("检测到欠压", "Undervoltage"), tr("正常", "Normal")), data?.undervoltage ? "warning" : "plain");
+    item(tr("降频", "Throttling"), flag(data?.throttled, tr("已降频", "Throttled"), tr("未触发", "Inactive")), data?.throttled ? "warning" : "plain");
+    item(tr("软温控", "Soft limit"), flag(data?.softLimit, tr("生效", "Active"), tr("未触发", "Inactive")), data?.softLimit ? "warning" : "plain");
   };
   const net = () => {
-    item("当前接口", status?.network.interface);
-    item("局域网 IP", status?.network.ipv4);
-    item("上行", bytes(status?.network.txBytesPerSecond, true));
-    item("下行", bytes(status?.network.rxBytesPerSecond, true));
+    item(tr("当前接口", "Active iface"), status?.network.interface);
+    item(tr("局域网 IP", "Local IP"), status?.network.ipv4);
+    item(tr("上行", "Upload"), bytes(status?.network.txBytesPerSecond, true));
+    item(tr("下行", "Download"), bytes(status?.network.rxBytesPerSecond, true));
   };
 
   if (tab === 0) {
-    title("设备");
-    item("型号", extra?.identity.model);
-    item("运行时间", uptime(extra?.identity.uptimeSeconds));
-    item("系统", extra?.identity.os);
+    title(tr("设备", "Device"));
+    item(tr("型号", "Model"), extra?.identity.model);
+    item(tr("运行时间", "Uptime"), uptime(extra?.identity.uptimeSeconds));
+    item(tr("系统", "OS"), extra?.identity.os);
     gap();
-    title("系统负载");
+    title(tr("系统负载", "System load"));
     meter("CPU", status?.cpu.percent);
-    meter("内存", status?.memory.percent);
-    meter("存储", status?.disk.percent);
+    meter(tr("内存", "Memory"), status?.memory.percent);
+    meter(tr("存储", "Storage"), status?.disk.percent);
     gap();
     thermal(true);
     gap();
-    title("网络");
+    title(tr("网络", "Network"));
     net();
   } else if (tab === 1) {
-    title("处理器");
-    meter("总利用率", status?.cpu.percent);
-    item("当前频率", number(status?.cpu.frequencyMHz, " MHz"));
-    item("最低频率", number(extra?.cpu.minMHz, " MHz"));
-    item("最高频率", number(extra?.cpu.maxMHz, " MHz"));
-    item("调速策略", extra?.cpu.governor);
-    item("架构", extra?.identity.architecture);
-    item("内核", extra?.identity.kernel);
+    title(tr("处理器", "Processor"));
+    meter(tr("总利用率", "Total usage"), status?.cpu.percent);
+    item(tr("当前频率", "Frequency"), number(status?.cpu.frequencyMHz, " MHz"));
+    item(tr("最低频率", "Min frequency"), number(extra?.cpu.minMHz, " MHz"));
+    item(tr("最高频率", "Max frequency"), number(extra?.cpu.maxMHz, " MHz"));
+    item(tr("调速策略", "Governor"), extra?.cpu.governor);
+    item(tr("架构", "Architecture"), extra?.identity.architecture);
+    item(tr("内核", "Kernel"), extra?.identity.kernel);
     gap();
-    title("负载均值");
-    item("1 分钟", number(extra?.cpu.loadAverage[0], "", 2));
-    item("5 分钟", number(extra?.cpu.loadAverage[1], "", 2));
-    item("15 分钟", number(extra?.cpu.loadAverage[2], "", 2));
+    title(tr("负载均值", "Load average"));
+    item(tr("1 分钟", "1 min"), number(extra?.cpu.loadAverage[0], "", 2));
+    item(tr("5 分钟", "5 min"), number(extra?.cpu.loadAverage[1], "", 2));
+    item(tr("15 分钟", "15 min"), number(extra?.cpu.loadAverage[2], "", 2));
     gap();
-    title("每核心利用率");
+    title(tr("每核心利用率", "Usage per core"));
     if (extra?.cpu.perCore.length) {
       for (const core of extra.cpu.perCore) meter(core.id.toUpperCase(), core.percent);
-    } else item("核心", unknown);
+    } else item(tr("核心", "Core"), unknown);
     gap();
     thermal(true);
     gap();
-    item("运行时间", uptime(extra?.identity.uptimeSeconds));
+    item(tr("运行时间", "Uptime"), uptime(extra?.identity.uptimeSeconds));
   } else if (tab === 2) {
-    title("物理内存");
-    meter("使用率", status?.memory.percent);
-    item("已用", bytes(status?.memory.usedBytes));
-    item("可用", bytes(extra?.memory.availableBytes));
-    item("总量", bytes(status?.memory.totalBytes));
-    item("缓存", bytes(extra?.memory.cachedBytes));
+    title(tr("物理内存", "Physical memory"));
+    meter(tr("使用率", "Usage"), status?.memory.percent);
+    item(tr("已用", "Used"), bytes(status?.memory.usedBytes));
+    item(tr("可用", "Available"), bytes(extra?.memory.availableBytes));
+    item(tr("总量", "Total"), bytes(status?.memory.totalBytes));
+    item(tr("缓存", "Cached"), bytes(extra?.memory.cachedBytes));
     gap();
-    title("交换分区");
+    title(tr("交换分区", "Swap"));
     const swap = extra?.memory;
     const canMeasure = swap?.swapUsedBytes != null && swap.swapTotalBytes != null && swap.swapTotalBytes > 0;
-    meter("使用率", canMeasure ? swap.swapUsedBytes! / swap.swapTotalBytes! * 100 : null);
-    item("已用", bytes(swap?.swapUsedBytes));
-    item("总量", bytes(swap?.swapTotalBytes));
+    meter(tr("使用率", "Usage"), canMeasure ? swap.swapUsedBytes! / swap.swapTotalBytes! * 100 : null);
+    item(tr("已用", "Used"), bytes(swap?.swapUsedBytes));
+    item(tr("总量", "Total"), bytes(swap?.swapTotalBytes));
   } else if (tab === 3) {
-    title("根文件系统");
-    meter("使用率", status?.disk.percent);
-    item("设备", extra?.storage.source);
-    item("格式", extra?.storage.filesystem);
-    item("挂载点", "/");
-    item("可用", bytes(status?.disk.availableBytes));
-    item("总量", bytes(status?.disk.totalBytes));
+    title(tr("根文件系统", "Root filesystem"));
+    meter(tr("使用率", "Usage"), status?.disk.percent);
+    item(tr("设备", "Device"), extra?.storage.source);
+    item(tr("格式", "Filesystem"), extra?.storage.filesystem);
+    item(tr("挂载点", "Mount point"), "/");
+    item(tr("可用", "Available"), bytes(status?.disk.availableBytes));
+    item(tr("总量", "Total"), bytes(status?.disk.totalBytes));
     gap();
-    title("磁盘吞吐");
-    item("读取", bytes(extra?.storage.readBytesPerSecond, true));
-    item("写入", bytes(extra?.storage.writeBytesPerSecond, true));
+    title(tr("磁盘吞吐", "Disk throughput"));
+    item(tr("读取", "Read"), bytes(extra?.storage.readBytesPerSecond, true));
+    item(tr("写入", "Write"), bytes(extra?.storage.writeBytesPerSecond, true));
   } else {
-    title("当前连接");
+    title(tr("当前连接", "Current connection"));
     net();
-    item("默认网关", extra?.network.gateway);
-    item("主机名", extra?.identity.hostname);
+    item(tr("默认网关", "Gateway"), extra?.network.gateway);
+    item(tr("主机名", "Hostname"), extra?.identity.hostname);
     gap();
-    title("网络接口");
-    if (!extra?.network.interfaces.length) item("接口", unknown);
+    title(tr("网络接口", "Network interfaces"));
+    if (!extra?.network.interfaces.length) item(tr("接口", "Interface"), unknown);
     for (const link of extra?.network.interfaces ?? []) {
       title(clean(link.name));
       item("IPv4", link.ipv4.join("  ") || unknown);
       item("IPv6", link.ipv6.join("  ") || unknown);
-      item("接收累计", bytes(link.rxBytes));
-      item("发送累计", bytes(link.txBytes));
+      item(tr("接收累计", "Total RX"), bytes(link.rxBytes));
+      item(tr("发送累计", "Total TX"), bytes(link.txBytes));
       gap();
     }
   }
@@ -214,47 +216,13 @@ function position(left: number, top: number, width: number, height: number) {
 const rowColor = { plain: "ink", caption: "accent", meter: "active", warning: "alert" } as const;
 
 export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
-  const offsets = tabs.map(() => 0);
+  const offsets = Array<number>(tabCount).fill(0);
   let tab = 0;
   let status: Status | null = null;
   let telemetry: SystemTelemetry | null = null;
-  let page: BoxRenderable | null = null;
+  let window: ReturnType<typeof createWindow> | null = null;
   let scroll: ScrollBoxRenderable | null = null;
-  let tabButtons: { background: BoxRenderable; label: TextRenderable }[] = [];
   let rowNodes: RowNode[] = [];
-  let width = 0;
-  let height = 0;
-
-  function addButton(label: string, x: number, y: number, width: number, height: number, click: () => void) {
-    const background = new BoxRenderable(renderer, {
-      ...position(x, y, width, height),
-      backgroundColor: colors.forest,
-      onMouseDown: (event) => {
-        if (event.button !== 0) return;
-        event.stopPropagation();
-        event.preventDefault();
-        click();
-      },
-    });
-    const caption = new TextRenderable(renderer, {
-      ...position(0, Math.floor((height - 1) / 2), width, 1),
-      content: clip(label, width),
-      fg: colors.chromeText,
-      textAlign: "center",
-      wrapMode: "none",
-      selectable: false,
-    });
-    background.add(caption);
-    page!.add(background);
-    return { background, label: caption };
-  }
-
-  function paintTabs() {
-    for (const [index, { background, label }] of tabButtons.entries()) {
-      background.backgroundColor = index === tab ? colors.active : colors.marker;
-      label.fg = index === tab ? colors.onActive : colors.ink;
-    }
-  }
 
   function fillRows(bodyWidth: number) {
     if (!scroll) return;
@@ -286,18 +254,18 @@ export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
     }
   }
 
-  const barWidth = () => width >= 52 ? 3 : 2;
-  const bodyWidth = () => width - 2 - barWidth();
+  const barWidth = () => window!.bodyWidth >= 52 ? 3 : 2;
+  const rowWidth = () => window!.bodyWidth - 2 - barWidth();
 
   function mountScroll() {
-    if (!page || width < 24 || height < 7) return;
+    if (!window || window.bodyWidth < 24 || window.bodyHeight < 1) return;
     if (scroll) {
-      page.remove(scroll);
+      window.body.remove(scroll);
       scroll.destroyRecursively();
     }
     rowNodes = [];
     scroll = new ScrollBoxRenderable(renderer, {
-      ...position(0, 3, width, height - 5),
+      ...position(0, 0, window.bodyWidth, window.bodyHeight),
       scrollY: true,
       scrollX: false,
       contentOptions: { flexDirection: "column" },
@@ -309,8 +277,8 @@ export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
         trackOptions: { backgroundColor: colors.track, foregroundColor: colors.active },
       },
     });
-    page.add(scroll);
-    fillRows(bodyWidth());
+    window.body.add(scroll);
+    fillRows(rowWidth());
     scroll.scrollTo(offsets[tab]);
   }
 
@@ -319,61 +287,53 @@ export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
   }
 
   function changeTab(next: number) {
-    next = (next + tabs.length) % tabs.length;
+    next = (next + tabCount) % tabCount;
     if (next === tab) return;
     rememberScroll();
     tab = next;
-    paintTabs();
+    window?.setActiveTab(tab);
     mountScroll();
   }
 
   function unmount() {
-    if (!page) return;
+    if (!window) return;
     rememberScroll();
-    page.parent?.remove(page);
-    page.destroyRecursively();
-    page = null;
+    window.root.parent?.remove(window.root);
+    window.root.destroyRecursively();
+    window = null;
     scroll = null;
-    tabButtons = [];
     rowNodes = [];
   }
 
   function mount(parent: BoxRenderable, columns: number, rows: number) {
     unmount();
-    width = columns;
-    height = rows;
-    page = new BoxRenderable(renderer, {
-      ...position(0, 0, width, height),
-      backgroundColor: colors.paper,
+    const compact = columns < 52;
+    const labels = [
+      tr("1 总览", compact ? "1 Info" : "1 Overview"),
+      "2 CPU",
+      tr("3 内存", compact ? "3 RAM" : "3 Memory"),
+      tr("4 存储", compact ? "4 Disk" : "4 Storage"),
+      tr("5 网络", compact ? "5 Net" : "5 Network"),
+    ];
+    window = createWindow(renderer, parent, columns, rows, {
+      title: "System Dashboard",
+      tabs: labels.map((label, index) => ({
+        label: columns < 30 ? label.replace(" ", "") : label,
+        action: () => changeTab(index),
+      })),
+      activeTab: tab,
+      back: actions.back,
+      menu: [
+        { label: tr("[R 刷新]", "[R Refresh]"), action: actions.refresh },
+      ],
     });
-    parent.add(page);
-    page.add(new TextRenderable(renderer, {
-      ...position(0, 0, width, 1),
-      content: " System Dashboard",
-      fg: colors.chromeText,
-      bg: colors.forest,
-      selectable: false,
-      wrapMode: "none",
-    }));
-    if (width < 24 || height < 7) return;
-    const tabWidth = Math.floor(width / tabs.length);
-    for (const [index, name] of tabs.entries()) {
-      const x = index * tabWidth;
-      const localized = index === 0 && width < 52 ? "1 总览" : name;
-      const label = width < 42 ? localized.replace(" ", "") : localized;
-      tabButtons.push(addButton(label, x, 1, index === tabs.length - 1 ? width - x : tabWidth, 2, () => changeTab(index)));
-    }
-    paintTabs();
     mountScroll();
-    const footerWidth = Math.floor(width / 2);
-    addButton("[B 返回主页]", 0, height - 2, footerWidth, 2, actions.back);
-    addButton("[R 刷新]", footerWidth, height - 2, width - footerWidth, 2, actions.refresh);
   }
 
   function update(nextStatus: Status | null, nextTelemetry: SystemTelemetry | null) {
     status = nextStatus;
     telemetry = nextTelemetry;
-    fillRows(bodyWidth());
+    if (window) fillRows(rowWidth());
   }
 
   function handleKey(name: string, shift = false): boolean {
@@ -395,7 +355,7 @@ export function createSystemDashboard(renderer: CliRenderer, actions: Actions) {
   function reset() {
     offsets.fill(0);
     tab = 0;
-    paintTabs();
+    window?.setActiveTab(tab);
     mountScroll();
   }
 

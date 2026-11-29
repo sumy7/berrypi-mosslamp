@@ -110,7 +110,7 @@ uninstall_project() {
 
 run_project() {
     app=$(readlink -f "$base/current")
-    [ -f "$app/src/dashboard.ts" ] || fail 'Install Mosslamp first.'
+    [ -f "$app/src/desktop/index.ts" ] || [ -f "$app/src/dashboard.ts" ] || fail 'Install Mosslamp first.'
     runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
     export XDG_RUNTIME_DIR="$runtime" GDK_BACKEND=wayland
     if [ -z "${WAYLAND_DISPLAY:-}" ]; then

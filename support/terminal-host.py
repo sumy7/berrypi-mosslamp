@@ -122,7 +122,7 @@ def open_dashboard(bun, app_directory):
     # Keep the terminal child in mosslamp.service so stop/restart manage both processes.
     spawn_flags = GLib.SpawnFlags(Vte.SPAWN_NO_SYSTEMD_SCOPE)
     terminal.spawn_async(
-        Vte.PtyFlags.DEFAULT, str(app_directory), [str(bun), "run", "src/dashboard.ts"],
+        Vte.PtyFlags.DEFAULT, str(app_directory), [str(bun), "run", "src/desktop/index.ts"],
         ["MOSSLAMP_VTE_HOST=1"], spawn_flags, None, None, 10_000, Gio.Cancellable(), spawned, window,
     )
     Gtk.main()

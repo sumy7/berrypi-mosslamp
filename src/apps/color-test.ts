@@ -1,5 +1,7 @@
 import { BoxRenderable, TextRenderable, type CliRenderer } from "@opentui/core";
-import { colors } from "./theme.ts";
+import { tr } from "../i18n/index.ts";
+import { colors } from "../ui/theme.ts";
+import { createWindow } from "../ui/window.ts";
 
 type Actions = { back: () => void };
 type Bounds = { left: number; top: number; width: number; height: number };
@@ -20,8 +22,8 @@ function paletteTiles(width: number, height: number): Tile[] {
   for (let row = 0; row < rowCount; row++) {
     const start = Math.floor(row * swatches.length / rowCount);
     const count = Math.floor((row + 1) * swatches.length / rowCount) - start;
-    const top = 1 + Math.floor(row * height / rowCount);
-    const bottom = 1 + Math.floor((row + 1) * height / rowCount);
+    const top = Math.floor(row * height / rowCount);
+    const bottom = Math.floor((row + 1) * height / rowCount);
     for (let column = 0; column < count; column++) {
       const left = Math.floor(column * width / count);
       const right = Math.floor((column + 1) * width / count);
@@ -44,7 +46,6 @@ export function createColorTest(renderer: CliRenderer, actions: Actions) {
   let screen: BoxRenderable | null = null;
   let width = 0;
   let height = 0;
-  let footerHeight = 0;
   let tiles: Tile[] = [];
   let selected = 0;
   let keyboardFocus = false;
@@ -99,27 +100,34 @@ export function createColorTest(renderer: CliRenderer, actions: Actions) {
   function draw() {
     if (!parent) return;
     removeScreen();
-    const canvas = box(parent, { left: 0, top: 0, width, height }, fullScreen ? swatches[selected] : colors.paper,
-      fullScreen ? back : undefined);
-    screen = canvas;
     if (fullScreen) {
+      screen = box(parent, { left: 0, top: 0, width, height }, swatches[selected], back);
       renderer.requestRender();
       return;
     }
 
-    const header = box(canvas, { left: 0, top: 0, width, height: 1 }, colors.forest);
-    text(header, 1, 0, Math.max(0, width - 1), "颜色测试", colors.chromeText, "left");
+    const hint = width >= 40
+      ? tr("点色块全屏 · 再点返回", "Tap to fill · tap to return")
+      : tr("点色块全屏", "Tap a swatch");
+    const window = createWindow(renderer, parent, width, height, {
+      title: tr("颜色测试", "Color Test"),
+      status: keyboardFocus ? swatches[selected] : hint,
+      back,
+      menuRows: height >= 16 ? 4 : 3,
+    });
+    screen = window.root;
+    tiles = width >= 24 && height >= 8 ? paletteTiles(window.bodyWidth, window.bodyHeight) : [];
     if (!tiles.length) {
-      if (height > 1) text(canvas, 0, 1, width, "请放大终端", colors.ink);
+      if (window.bodyHeight > 0) {
+        text(window.body, 0, 0, window.bodyWidth, tr("请放大终端", "Enlarge the terminal"), colors.ink);
+      }
       renderer.requestRender();
       return;
     }
-    const hint = width >= 32 ? "点色块全屏 · 再点返回" : "点色块全屏";
-    text(header, 10, 0, width - 11, keyboardFocus ? swatches[selected] : hint, colors.chromeText, "right");
 
     for (const tile of tiles) {
       const hex = swatches[tile.index];
-      const swatch = box(canvas, tile, hex, () => {
+      const swatch = box(window.body, tile, hex, () => {
         keyboardFocus = false;
         showColor(tile.index);
       });
@@ -128,8 +136,6 @@ export function createColorTest(renderer: CliRenderer, actions: Actions) {
       }
     }
 
-    const backButton = box(canvas, { left: 0, top: height - footerHeight, width, height: footerHeight }, colors.active, back);
-    text(backButton, 0, Math.floor(footerHeight / 2), width, "[B 返回主页]", colors.onActive);
     renderer.requestRender();
   }
 
@@ -164,8 +170,6 @@ export function createColorTest(renderer: CliRenderer, actions: Actions) {
     parent = owner;
     width = columns;
     height = rows;
-    footerHeight = height >= 16 ? 4 : 3;
-    tiles = width >= 24 && height >= 8 ? paletteTiles(width, height - footerHeight - 1) : [];
     draw();
   }
 

@@ -70,7 +70,7 @@ git pull --ff-only
 | `B` / `Esc` | 返回上一层 |
 | `Q` | 在启动器打开「回到桌面」 |
 
-点主页的 **启动器** 查看所有应用，也可以用方向键选择并按 `Enter` 打开。子应用的「返回主页」会直接回到时钟主页。
+点主页的 **启动器** 查看所有应用，也可以用方向键选择并按 `Enter` 打开。各应用使用统一窗口，标题和标签在上方，操作菜单在底部。点「返回主页」可直接回到时钟主页。
 
 在 **触控测试** 中，依次点四角和中央的目标。结果按终端字符格显示落点偏移。
 
@@ -90,11 +90,11 @@ git pull --ff-only
 
 | 标签 | 设置项 |
 | --- | --- |
-| 外观 | 即时切换主题，内置纸白、苔绿和六款取色自 SystemPi 的主题 |
+| 外观 | 切换简体中文或 English，切换纸白、苔绿和六款取色自 SystemPi 的主题 |
 | 时钟 | 12/24 小时制、显示秒数、日历以周日或周一开始 |
 | 天气 | 显示或隐藏天气，选择北京、上海、广州、成都或系统配置的地点 |
 
-默认主题为纸白。设置自动保存在 `~/.config/mosslamp/preferences.json`，下次启动会自动加载。 [SystemPi](https://github.com/WastelandSYS/systempi)
+语言和主题即时生效。默认使用简体中文和纸白主题。设置自动保存在 `~/.config/mosslamp/preferences.json`，下次启动会自动加载。 [SystemPi](https://github.com/WastelandSYS/systempi)
 
 ### 日历
 
@@ -135,6 +135,16 @@ MOSSLAMP_WEATHER_LONGITUDE=116.39723
 bun install --frozen-lockfile
 bun run start
 ```
+
+## 项目结构
+
+| 目录 | 内容 |
+| --- | --- |
+| `src/desktop/` | 桌面入口与启动器 |
+| `src/apps/` | 日历、系统监控、设置、触控和颜色测试 |
+| `src/ui/` | 应用共用的窗口、菜单和主题 |
+| `src/i18n/` | 语言切换和共用的本地化工具 |
+| `src/system/` | 系统指标和天气采集 |
 
 ## 天气数据
 
