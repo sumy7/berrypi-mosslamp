@@ -1,8 +1,10 @@
 import { appendFile } from "node:fs/promises";
 import { BoxRenderable, TextRenderable, createCliRenderer, link, t, type MouseEvent } from "@opentui/core";
 import { createStatusSampler, type Status } from "./status.ts";
+import { createSystemDashboard } from "./system-dashboard.ts";
+import { createSystemTelemetrySampler, type SystemTelemetry } from "./system-telemetry.ts";
 
-type View = "overview" | "detail" | "touch";
+type View = "home" | "system" | "touch";
 type Bounds = { x: number; y: number; width: number; height: number };
 type Point = { x: number; y: number };
 
@@ -21,6 +23,7 @@ const colors = {
 const title = "苔灯 · Mosslamp";
 const timeZone = process.env.MOSSLAMP_TIMEZONE?.trim() || "Asia/Shanghai";
 const sampleStatus = createStatusSampler();
+const sampleSystemTelemetry = createSystemTelemetrySampler();
 const clockFormat = new Intl.DateTimeFormat("zh-CN", {
   timeZone,
   hour: "2-digit",
@@ -61,10 +64,18 @@ const renderer = await createCliRenderer({
   targetFps: 12,
 });
 
-let view: View = "overview";
+const systemDashboard = createSystemDashboard(renderer, {
+  back: () => show("home"),
+  refresh: () => { void refresh(); },
+  quit: () => { void quit(); },
+});
+
+let view: View = "home";
 let scene: BoxRenderable | undefined;
 let redraw: (() => void)[] = [];
 let status: Status | null = null;
+let telemetry: SystemTelemetry | null = null;
+let telemetryPending = false;
 let samplingAvailable = false;
 let polling = false;
 let closed = false;
@@ -161,10 +172,6 @@ function number(value: number | null | undefined, suffix = "", decimals = 0): st
   return value != null && Number.isFinite(value) ? value.toFixed(decimals) + suffix : "--";
 }
 
-function bytes(value: number | null | undefined, unit: 2 | 3) {
-  return value != null ? number(value / 1024 ** unit, unit === 2 ? "MiB" : "GiB", unit === 3 ? 1 : 0) : "--";
-}
-
 function speed(value: number | null | undefined) {
   if (value == null) return "--";
   if (value < 1000) return number(value, "B/s");
@@ -229,7 +236,7 @@ function drawFooter(width: number, height: number, entries: [string, () => void]
 
 function overviewFooter(width: number, height: number) {
   drawFooter(width, height, [
-    ["[D 详情]", () => show("detail")],
+    ["[D 系统]", () => show("system")],
     ["[T 触控]", () => show("touch")],
     ["[R 刷新]", () => { void refresh(); }],
     ["回到桌面", () => { void quit(); }],
@@ -347,34 +354,6 @@ function drawCompact(width: number, height: number) {
   if (height >= 4 && width >= 36) overviewFooter(width, height);
 }
 
-function systemFlag(value: boolean | undefined | null, active: string, inactive: string) {
-  return value == null ? "--" : value ? active : inactive;
-}
-
-function drawDetails(width: number, height: number) {
-  drawHeader(width, `${title} / 系统详情`);
-  const lines = [
-    () => `IP      ${status?.network.ipv4 ?? "--"}   ${status?.network.interface ?? "--"} · ${networkName()}`,
-    () => `网速    ↑ ${speed(status?.network.txBytesPerSecond)}   ↓ ${speed(status?.network.rxBytesPerSecond)}`,
-    () => `CPU     ${number(status?.cpu.percent, "%")}   ${number(status?.cpu.frequencyMHz, "MHz")}`,
-    () => `内存    ${bytes(status?.memory.usedBytes, 2)} / ${bytes(status?.memory.totalBytes, 2)}`,
-    () => `磁盘    剩余 ${bytes(status?.disk.availableBytes, 3)} / ${bytes(status?.disk.totalBytes, 3)}`,
-    () => `温度    ${number(status?.temperature.celsius, "°C", 1)}`,
-    () => `供电    ${systemFlag(status?.temperature.undervoltage, "欠压", "正常")}`,
-    () => `降频    ${systemFlag(status?.temperature.throttled, "已降频", "未触发")}`,
-    () => `软温控  ${systemFlag(status?.temperature.softLimit, "生效", "未触发")}`,
-  ];
-  for (const [index, line] of lines.slice(0, Math.max(0, height - 4)).entries()) {
-    text(1, index + 2, width - 2, line, index % 2 ? colors.muted : colors.ink);
-  }
-  if (height >= 4) drawFooter(width, height, [
-    ["[B 返回]", () => show("overview")],
-    ["[T 触控]", () => show("touch")],
-    ["[R 刷新]", () => { void refresh(); }],
-    ["回到桌面", () => { void quit(); }],
-  ]);
-}
-
 const targetNames = ["左上", "右上", "右下", "左下", "中央"];
 const logPath = process.env.MOSSLAMP_TOUCH_LOG;
 
@@ -460,7 +439,7 @@ function drawTouch(width: number, height: number) {
     }
   }
   if (height >= 4) drawFooter(width, height, [
-    ["[B 返回]", () => show("overview")],
+    ["[B 返回]", () => show("home")],
     ["[R 重测]", resetTouch],
     ["回到桌面", () => { void quit(); }],
   ]);
@@ -483,6 +462,7 @@ function updateValues() {
 function draw() {
   if (closed) return;
   if (scene) {
+    systemDashboard.unmount();
     renderer.root.remove(scene);
     scene.destroyRecursively();
   }
@@ -495,7 +475,10 @@ function draw() {
   redraw = [];
   const { width, height } = renderer;
   if (view === "touch") drawTouch(width, height);
-  else if (view === "detail") drawDetails(width, height);
+  else if (view === "system") {
+    systemDashboard.mount(scene, width, height);
+    systemDashboard.update(status, telemetry);
+  }
   else if (width >= 52 && height >= 20) drawOverview(width, height);
   else drawCompact(width, height);
   renderer.requestRender();
@@ -507,13 +490,33 @@ function moveMonth(offset: number, reset = false) {
 }
 
 function show(next: View) {
+  if (next === view && next !== "touch") return;
   view = next;
   if (view === "touch") resetTouch();
-  else draw();
+  else {
+    if (view === "system") systemDashboard.reset();
+    draw();
+    if (view === "system") void refresh();
+  }
+}
+
+async function refreshTelemetry() {
+  if (telemetryPending) return;
+  telemetryPending = true;
+  try {
+    telemetry = await sampleSystemTelemetry();
+  } catch {
+    telemetry = null;
+  } finally {
+    telemetryPending = false;
+    if (view === "system" && !closed) systemDashboard.update(status, telemetry);
+  }
 }
 
 async function refresh() {
-  if (polling || closed) return;
+  if (closed) return;
+  if (view === "system") void refreshTelemetry();
+  if (polling) return;
   polling = true;
   updateValues();
   try {
@@ -524,6 +527,7 @@ async function refresh() {
   } finally {
     polling = false;
     updateValues();
+    if (view === "system" && !closed) systemDashboard.update(status, telemetry);
   }
 }
 
@@ -544,6 +548,7 @@ async function quit() {
   closed = true;
   clearInterval(clockTimer);
   clearInterval(statusTimer);
+  systemDashboard.unmount();
   renderer.destroy();
   await Promise.all([renderer.closed, touchLog]);
 }
@@ -551,15 +556,17 @@ async function quit() {
 process.once("SIGINT", () => { void quit(); });
 process.once("SIGTERM", () => { void quit(); });
 renderer.on("resize", draw);
-renderer.keyInput.on("keypress", ({ name, ctrl }) => {
+renderer.keyInput.on("keypress", ({ name, ctrl, shift }) => {
   if (name === "q" || (ctrl && name === "c")) void quit();
-  else if (name === "escape" || name === "b") show("overview");
+  else if (name === "escape" || name === "b") show("home");
   else if (name === "t") show("touch");
-  else if (name === "d") show(view === "detail" ? "overview" : "detail");
+  else if (name === "d") show(view === "system" ? "home" : "system");
   else if (name === "r") {
     if (view === "touch") resetTouch();
     else void refresh();
-  } else if (view === "overview") {
+  } else if (view === "system") {
+    systemDashboard.handleKey(name, shift);
+  } else if (view === "home") {
     if (name === "left") moveMonth(-1);
     else if (name === "right") moveMonth(1);
     else if (name === "0") moveMonth(0, true);
