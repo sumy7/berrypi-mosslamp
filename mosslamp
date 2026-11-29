@@ -1,0 +1,142 @@
+#!/bin/sh
+set -eu
+umask 077
+
+base="$HOME/.local/share/mosslamp"
+state="$HOME/.local/state/mosslamp"
+launcher="$HOME/.local/bin/mosslamp"
+unit=mosslamp.service
+unit_file="$HOME/.config/systemd/user/$unit"
+autostart="$HOME/.config/autostart/mosslamp.desktop"
+config="$HOME/.config/mosslamp/settings.env"
+
+fail() { printf 'mosslamp: %s\n' "$*" >&2; exit 1; }
+
+desktop_entry() {
+    # Quote the executable path for desktop-entry parsing, including literal field codes.
+    target=$(printf '%s' "$launcher" | sed -e 's/[%]/%%/g' -e 's/["`$]/\\\\&/g')
+    printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=苔灯 Mosslamp' \
+        'Comment=Open the Mosslamp terminal dashboard' "Exec=\"$target\" start" \
+        'Icon=utilities-terminal' 'Terminal=false' 'Categories=Utility;'
+}
+
+install_project() {
+    source=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+    [ -f "$source/bun.lock" ] || fail 'Run ./mosslamp install from the source checkout.'
+    bun=${MOSSLAMP_BUN:-$(command -v bun || true)}
+    if [ -z "$bun" ] && [ -x "$HOME/.bun/bin/bun" ]; then bun="$HOME/.bun/bin/bun"; fi
+    if [ -z "$bun" ] && [ -x "$base/runtime/bun" ]; then bun="$base/runtime/bun"; fi
+    [ -n "$bun" ] && [ -x "$bun" ] || fail 'Bun is required. See the installation steps in README.md.'
+    bun=$(readlink -f "$bun")
+    "$bun" -e 'if (Bun.semver.order(Bun.version, "1.4.5") < 0) process.exit(1)' || fail 'Bun 1.4.5 or newer is required.'
+    if [ -e "$base" ] && [ ! -f "$base/.managed" ]; then fail "Existing directory is not a Mosslamp install: $base"; fi
+
+    typelibs=${MOSSLAMP_VTE_TYPELIB_DIR:-}
+    if [ -z "$typelibs" ] && [ -f "$base/current/support/typelib/Vte-2.91.typelib" ]; then
+        typelibs="$base/current/support/typelib"
+    fi
+    GI_TYPELIB_PATH="$typelibs" /usr/bin/python3 -c 'import gi; gi.require_version("Gtk", "3.0"); gi.require_version("Vte", "2.91"); from gi.repository import Gtk, Vte' ||
+        fail 'Install the GTK and VTE packages listed in README.md.'
+    systemctl --user show-environment >/dev/null || fail 'A systemd user session is required.'
+
+    desktop="$HOME/Desktop"
+    if command -v xdg-user-dir >/dev/null 2>&1; then
+        candidate=$(xdg-user-dir DESKTOP)
+        case "$candidate" in "$HOME") ;; /*) desktop="$candidate" ;; esac
+    fi
+    desktop="$desktop/mosslamp.desktop"
+    if [ ! -f "$base/.managed" ]; then
+        for path in "$launcher" "$unit_file" "$autostart" "$desktop"; do
+            if [ -e "$path" ] || [ -L "$path" ]; then fail "Existing file would be replaced: $path"; fi
+        done
+    fi
+
+    mkdir -p "$base/releases" "$base/runtime" "$(dirname "$launcher")" \
+        "$(dirname "$desktop")" "$(dirname "$unit_file")" "$(dirname "$autostart")" "$(dirname "$config")"
+    touch "$base/.managed"
+    stage=$(mktemp -d "$base/releases/release.XXXXXX")
+    previous=$(readlink -f "$base/current" 2>/dev/null || true)
+    trap 'if [ -n "$stage" ]; then rm -rf -- "$stage"; fi' EXIT
+
+    cp -R "$source/src" "$stage/"
+    install -d "$stage/support"
+    install -m 644 "$source/support/terminal-host.py" "$source/support/mosslamp.service" "$stage/support/"
+    cp "$source/package.json" "$source/bun.lock" "$stage/"
+    if [ -n "$typelibs" ]; then
+        install -d "$stage/support/typelib"
+        install -m 644 "$typelibs/Vte-2.91.typelib" "$stage/support/typelib/Vte-2.91.typelib"
+    fi
+    (cd "$stage" && "$bun" install --frozen-lockfile --production --ignore-scripts)
+    desktop_entry > "$stage/mosslamp.desktop"
+    if command -v desktop-file-validate >/dev/null 2>&1; then
+        desktop-file-validate "$stage/mosslamp.desktop"
+    fi
+
+    if [ "$bun" != "$base/runtime/bun" ]; then
+        install -m 755 "$bun" "$base/runtime/bun.next"
+        mv -Tf "$base/runtime/bun.next" "$base/runtime/bun"
+    fi
+    install -m 755 "$source/mosslamp" "$launcher"
+    install -m 644 "$stage/support/mosslamp.service" "$unit_file"
+    install -m 644 "$stage/mosslamp.desktop" "$autostart"
+    install -m 755 "$stage/mosslamp.desktop" "$desktop"
+    if command -v gio >/dev/null 2>&1; then
+        gio set "$desktop" metadata::trusted true 2>/dev/null || true
+    fi
+    printf '%s\n' "$desktop" > "$base/desktop-path"
+    ln -s "$stage" "$stage/current"
+    mv -Tf "$stage/current" "$base/current"
+    stage=''
+    systemctl --user daemon-reload
+    if ! systemctl --user is-active --quiet "$unit"; then
+        case "$previous" in "$base"/releases/release.*) rm -rf -- "$previous" ;; esac
+    fi
+    printf 'Installed Mosslamp. Open the desktop shortcut or run %s start.\n' "$launcher"
+}
+
+uninstall_project() {
+    if [ ! -f "$base/.managed" ]; then fail 'No managed Mosslamp installation found.'; fi
+    if systemctl --user is-active --quiet "$unit"; then systemctl --user stop "$unit"; fi
+    if [ -r "$base/desktop-path" ]; then
+        IFS='' read -r desktop < "$base/desktop-path"
+        case "$desktop" in /*/mosslamp.desktop) rm -f -- "$desktop" ;; esac
+    fi
+    rm -f -- "$autostart" "$unit_file"
+    systemctl --user daemon-reload
+    rm -rf -- "$base"
+    rm -f -- "$state/terminal.log" "$launcher"
+    printf 'Uninstalled Mosslamp. Settings kept at %s.\n' "$config"
+}
+
+run_project() {
+    app=$(readlink -f "$base/current")
+    [ -f "$app/src/dashboard.ts" ] || fail 'Install Mosslamp first.'
+    runtime=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+    export XDG_RUNTIME_DIR="$runtime" GDK_BACKEND=wayland
+    if [ -z "${WAYLAND_DISPLAY:-}" ]; then
+        for socket in "$runtime"/wayland-*; do
+            if [ -S "$socket" ]; then WAYLAND_DISPLAY=${socket##*/}; break; fi
+        done
+        export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
+    fi
+    if [ -d "$app/support/typelib" ]; then
+        export GI_TYPELIB_PATH="$app/support/typelib${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}"
+    fi
+    mkdir -p "$state"
+    exec >"$state/terminal.log" 2>&1
+    printf '%s Starting Mosslamp.\n' "$(date -Is)"
+    exec /usr/bin/python3 "$app/support/terminal-host.py" "$base/runtime/bun" "$app"
+}
+
+case "${1:-}" in
+    install) install_project ;;
+    uninstall) uninstall_project ;;
+    start|stop|restart) systemctl --user "$1" "$unit" ;;
+    status) systemctl --user status --no-pager "$unit" ;;
+    logs)
+        if [ -r "$state/terminal.log" ]; then tail -n 80 "$state/terminal.log"; else printf '%s\n' 'Mosslamp has not started yet.'; fi
+        ;;
+    run) run_project ;;
+    help|-h|--help|'') printf '%s\n' 'Usage: mosslamp install|uninstall|start|stop|restart|status|logs' ;;
+    *) fail "Unknown command: $1. See mosslamp --help." ;;
+esac

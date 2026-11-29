@@ -1,0 +1,9 @@
+[Unit]
+Description=Mosslamp fullscreen terminal dashboard
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+EnvironmentFile=-%h/.config/mosslamp/settings.env
+ExecStart=%h/.local/bin/mosslamp run
+TimeoutStopSec=7
