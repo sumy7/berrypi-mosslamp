@@ -3,11 +3,12 @@ import type { CalendarDate } from "../apps/calendar/model.ts";
 import { calendarDate } from "../apps/clock/clock.ts";
 import type { AppId } from "../apps/index.ts";
 import { defaultPreferences, savePreferences, type Preferences } from "../preferences.ts";
-import { createStatusSampler, type Status } from "../system/status.ts";
+import { createStatusSampler, type Status, type StatusSources } from "../system/status.ts";
 import { createSystemTelemetrySampler, type SystemTelemetry } from "../system/system-telemetry.ts";
 
 type View = "home" | "launcher" | "pet-saver" | AppId;
 type PreferencesStatus = "idle" | "saving" | "saved" | "error";
+export type DesktopSources = StatusSources & { telemetry: ReturnType<typeof createSystemTelemetrySampler> };
 
 type DesktopState = {
   view: View;
@@ -67,11 +68,11 @@ export const useDesktop = create<DesktopState>()((set, get) => ({
   },
 }));
 
-export function startDesktop(preferences: Preferences) {
+export function startDesktop(preferences: Preferences, sources?: DesktopSources) {
   const now = new Date();
   useDesktop.setState({ preferences, now, today: calendarDate(now) });
-  const sampleStatus = createStatusSampler(() => useDesktop.getState().preferences);
-  const sampleTelemetry = createSystemTelemetrySampler();
+  const sampleStatus = createStatusSampler(() => useDesktop.getState().preferences, sources);
+  const sampleTelemetry = sources?.telemetry ?? createSystemTelemetrySampler();
   let stopped = false;
   let telemetryPending = false;
 

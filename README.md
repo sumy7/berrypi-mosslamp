@@ -148,6 +148,19 @@ bun install --frozen-lockfile
 bun run start
 ```
 
+## 在本地使用 Mock 调试
+
+在 macOS 或 Linux 的终端里使用 Bun 1.4.5 或更新版本。从项目目录运行以下命令，无需树莓派、GTK/VTE 或 systemd。
+
+```bash
+bun install --frozen-lockfile
+bun run start:mock
+```
+
+Mock 使用同一套桌面和键鼠交互。主页和系统监控使用模拟的设备读数，CPU 负载会周期变化，天气设置中的城市切换会显示对应的本地样例。启动后可离线调试。按 `L` 打开启动器，按 `1` 进入系统监控，按 `Ctrl+C` 退出。
+
+调试设置保存在项目内的 `.mosslamp-mock/preferences.json`。删除该文件可恢复默认设置。
+
 ## 项目结构
 
 | 目录 | 内容 |
