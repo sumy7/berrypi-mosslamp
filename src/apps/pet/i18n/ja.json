@@ -5,6 +5,7 @@
   "startSaver": "セーバーを起動",
   "pets": {
     "mosslamp": "苔灯の看板娘",
-    "raspberrypi": "Raspberry Pi ロゴ"
+    "raspberrypi": "Raspberry Pi 基板",
+    "raspberrypi-fruit": "ラズベリーの実"
   }
 }

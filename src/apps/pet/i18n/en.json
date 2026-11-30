@@ -5,6 +5,7 @@
   "startSaver": "Start screensaver",
   "pets": {
     "mosslamp": "Mosslamp mascot",
-    "raspberrypi": "Raspberry Pi logo"
+    "raspberrypi": "Raspberry Pi board",
+    "raspberrypi-fruit": "Raspberry fruit"
   }
 }

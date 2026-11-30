@@ -7,6 +7,7 @@
   },
   "scripts": {
     "start": "bun run src/desktop/index.ts",
+    "start:mock": "bun run src/desktop/mock.ts",
     "check": "tsc --noEmit"
   },
   "dependencies": {

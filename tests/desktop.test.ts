@@ -8,10 +8,12 @@ import { act, createElement } from "react";
 import { useCalendar } from "../src/apps/calendar/navigation.ts";
 import { palette, paper } from "../src/apps/drawing/tools.ts";
 import { bouncePosition } from "../src/apps/pet/model.ts";
+import { loadSprite } from "../src/apps/pet/sprite.ts";
 import { App } from "../src/desktop/app.tsx";
 import { createI18n } from "../src/i18n/index.ts";
 import { loadPreferences } from "../src/preferences.ts";
 import { useDesktop } from "../src/desktop/store.ts";
+import { themePalette } from "../src/ui/theme.ts";
 
 async function renderDesktop(quit: () => void = () => {}) {
   const initial = useDesktop.getState();
@@ -127,6 +129,7 @@ test("drawing handles touch swatches, continuous strokes, brush sizes, and erasi
   const red = RGBA.fromHex(palette[1].fill);
   const blue = RGBA.fromHex(palette[4].fill);
   const blank = RGBA.fromHex(paper);
+  const active = RGBA.fromHex(themePalette("paper").active);
 
   function backgroundAt(x: number, y: number) {
     let column = 0;
@@ -154,33 +157,47 @@ test("drawing handles touch swatches, continuous strokes, brush sizes, and erasi
   try {
     await frame();
     expect(await key("l")).toContain("触屏画笔和橡皮");
-    expect(await click(70, 11)).toContain("绘图");
+    const drawingFrame = await click(70, 11);
+    expect(drawingFrame).toContain("绘图");
+    expect(drawingFrame).not.toMatch(/画笔|橡皮|细|中|粗/);
     expect(backgroundAt(10, 10)).toEqual(blank.toInts());
+    expect(backgroundAt(78, 2)).toEqual(red.toInts());
+    expect(backgroundAt(67, 6)).toEqual(blue.toInts());
+    const previewRow = drawingFrame.split("\n")[14];
+    expect(previewRow.slice(62, 68)).toContain("▀");
+    expect(previewRow.slice(69, 75)).toContain("▀█▀");
+    expect(previewRow.slice(76, 83)).toContain("▀███▀");
 
-    expect(await click(15, 1)).toContain("红色画笔");
+    expect((await click(78, 2)).split("\n")[2].slice(73)).toContain("✓");
     await stroke(10, 22, 10);
     for (let column = 10; column <= 22; column++) {
       expect(backgroundAt(column, 10)).toEqual(red.toInts());
     }
     expect(backgroundAt(16, 9)).toEqual(blank.toInts());
 
-    await click(49, 1);
-    expect(await click(65, 3)).toContain("蓝色画笔 · 粗");
+    await click(67, 6);
+    await click(79, 14);
+    expect(backgroundAt(79, 14)).toEqual(active.toInts());
     await click(40, 14);
     expect(backgroundAt(40, 13)).toEqual(blue.toInts());
     expect(backgroundAt(40, 15)).toEqual(blue.toInts());
 
     await act(async () => { terminal.resize(36, 12); });
-    await frame();
-    expect(backgroundAt(10, 8)).toEqual(red.toInts());
+    const compact = await frame();
+    expect(compact.split("\n")[7].slice(30, 35)).toContain("▀███▀");
+    expect(backgroundAt(10, 9)).toEqual(red.toInts());
     await act(async () => { terminal.resize(84, 25); });
     await frame();
     expect(backgroundAt(40, 14)).toEqual(blue.toInts());
 
-    expect(await click(75, 1)).toContain("橡皮 · 粗");
+    await click(78, 10);
+    expect(backgroundAt(78, 10)).toEqual(active.toInts());
     await stroke(10, 22, 10);
     expect(backgroundAt(16, 10)).toEqual(blank.toInts());
     expect(backgroundAt(40, 14)).toEqual(blue.toInts());
+    await click(67, 10);
+    await click(27, 17);
+    expect(backgroundAt(27, 17)).toEqual(blue.toInts());
 
     await click(40, 23);
     await key("l");
@@ -237,6 +254,13 @@ test("the pet bounces in both directions and stays in bounds after skipped frame
   expect(bouncePosition(100, 0)).toBe(0);
 });
 
+test("the Raspberry Pi board and fruit load distinct sprites", async () => {
+  const [board, fruit] = await Promise.all([loadSprite("raspberrypi", 24, 12), loadSprite("raspberrypi-fruit", 24, 12)]);
+  expect(board).toHaveLength(2);
+  expect(fruit).toHaveLength(1);
+  expect([...board, ...fruit].every((frame) => frame.length > 0)).toBe(true);
+});
+
 test("the Pet app saves its settings, animates on the desktop, and opens a dismissible screensaver", async () => {
   const directory = await mkdtemp(join(tmpdir(), "mosslamp-pet-"));
   const previousPath = process.env.MOSSLAMP_PREFERENCES_PATH;
@@ -270,9 +294,11 @@ test("the Pet app saves its settings, animates on the desktop, and opens a dismi
 
       expect(await key("7")).toContain("在桌面显示");
       await key("ARROW_DOWN");
-      expect(await key("RETURN")).toContain("苔灯看板娘");
+      const petChoices = await key("RETURN");
+      expect(petChoices).toContain("苔灯看板娘");
+      expect(petChoices).toContain("树莓果");
       await key("ARROW_DOWN");
-      expect(await key("RETURN", true)).toContain("树莓派标识");
+      expect(await key("RETURN", true)).toContain("树莓派主板");
       expect((await loadPreferences()).pet).toBe("raspberrypi");
       await key("ARROW_DOWN");
       await key("RETURN");

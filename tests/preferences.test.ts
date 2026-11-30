@@ -29,6 +29,8 @@ test("existing settings gain default locale and pet settings, and preserve saved
       await savePreferences({ ...loaded, locale, showPet: true, pet: "raspberrypi" });
       expect(await loadPreferences()).toEqual({ ...existing, locale, showPet: true, pet: "raspberrypi" });
     }
+    await savePreferences({ ...loaded, pet: "raspberrypi-fruit" });
+    expect((await loadPreferences()).pet).toBe("raspberrypi-fruit");
 
     await writeFile(path, JSON.stringify({ ...existing, locale: "fr", showPet: "false", pet: "unknown" }));
     expect(await loadPreferences()).toEqual({ ...existing, ...petDefaults, locale: "zh-CN" });

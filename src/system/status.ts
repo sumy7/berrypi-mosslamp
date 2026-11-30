@@ -2,13 +2,20 @@ import { createMetricsSampler, type Metrics } from "./metrics.ts";
 import { createWeatherReader, type Weather, type WeatherCity } from "../apps/weather/forecast.ts";
 
 export type Status = Metrics & { weather: Weather | null };
+export type StatusSources = {
+  metrics: ReturnType<typeof createMetricsSampler>;
+  weather: typeof createWeatherReader;
+};
 
 type WeatherSettings = { showWeather: boolean; weatherCity: WeatherCity };
 
 export function createStatusSampler(
   getWeatherSettings: () => WeatherSettings = () => ({ showWeather: true, weatherCity: "system" }),
+  { metrics: sampleMetrics, weather: createWeather } : StatusSources = {
+    metrics: createMetricsSampler(),
+    weather: createWeatherReader,
+  },
 ) {
-  const sampleMetrics = createMetricsSampler();
   let currentCity: WeatherCity | null = null;
   let reader: ReturnType<typeof createWeatherReader> | null = null;
   let disposed = false;
@@ -20,7 +27,7 @@ export function createStatusSampler(
     const city = showWeather ? weatherCity : null;
     if (city !== currentCity) {
       reader?.dispose();
-      reader = city ? createWeatherReader(city) : null;
+      reader = city ? createWeather(city) : null;
       currentCity = city;
     }
     return reader?.read() ?? null;

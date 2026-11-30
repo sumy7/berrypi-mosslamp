@@ -9,12 +9,13 @@ const systemLogo = "/usr/share/raspberrypi-artwork/raspberry-pi-logo.png";
 
 async function openSheet(pet: PetId) {
   if (pet === "raspberrypi") {
-    try {
-      return { image: await NativeImage.load(systemLogo), count: 1 };
-    } catch {
-      const image = await NativeImage.load(new URL("./assets/raspberrypi-board.png", import.meta.url));
-      return { image, count: 2 };
-    }
+    const image = await NativeImage.load(new URL("./assets/raspberrypi-board.png", import.meta.url));
+    return { image, count: 2 };
+  }
+  if (pet === "raspberrypi-fruit") {
+    const image = await NativeImage.load(systemLogo)
+      .catch(() => NativeImage.load(new URL("./assets/raspberry-fruit.png", import.meta.url)));
+    return { image, count: 1 };
   }
   const image = await NativeImage.load(new URL("./assets/mosslamp.png", import.meta.url));
   return { image, count: 4 };
