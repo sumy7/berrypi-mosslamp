@@ -1,4 +1,9 @@
 {
+  "title": "天气",
+  "attribution": "天气数据由 Open-Meteo 提供",
+  "forecastTitle": "五日预报 · 低温 / 高温",
+  "forecastUnavailable": "暂无每日预报",
+  "observedAt": "观测时间 {{time}}（当地时间）",
   "cachedForecast": "显示上次预报",
   "conditions": {
     "clear": "晴",

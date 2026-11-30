@@ -1,4 +1,9 @@
 {
+  "title": "天気",
+  "attribution": "気象データ提供 Open-Meteo",
+  "forecastTitle": "5日間予報 · 最低 / 最高",
+  "forecastUnavailable": "日別予報を取得できません",
+  "observedAt": "観測時刻 {{time}}（現地時間）",
   "cachedForecast": "前回の予報を表示",
   "conditions": {
     "clear": "晴れ",

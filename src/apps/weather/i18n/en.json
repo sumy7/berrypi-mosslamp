@@ -1,4 +1,9 @@
 {
+  "title": "Weather",
+  "attribution": "Weather data by Open-Meteo",
+  "forecastTitle": "5-day forecast · Low / High",
+  "forecastUnavailable": "Daily forecast unavailable",
+  "observedAt": "Observed at {{time}} local time",
   "cachedForecast": "Cached forecast",
   "conditions": {
     "clear": "Clear",

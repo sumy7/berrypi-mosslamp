@@ -1,3 +1,8 @@
 {
+  "title": "時計",
+  "use12h": "12時間表示",
+  "use24h": "24時間表示",
+  "showSeconds": "秒を表示",
+  "hideSeconds": "秒を非表示",
   "date": "{{formatted}}"
 }

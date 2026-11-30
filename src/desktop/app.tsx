@@ -2,7 +2,7 @@ import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react"
 import type { i18n as I18n } from "i18next";
 import { createElement, useLayoutEffect } from "react";
 import { I18nextProvider } from "react-i18next";
-import { launcherApps } from "../apps/index.ts";
+import { appModules } from "../apps/index.ts";
 import { PetSaver, saverBackground } from "../apps/pet/screen.tsx";
 import { useTheme } from "../ui/hooks.ts";
 import { Home } from "./home.tsx";
@@ -24,7 +24,7 @@ function Desktop({ quit }: { quit: () => void }) {
   const colors = useTheme();
   const view = useDesktop((state) => state.view);
   const background = view === "pet-saver" ? saverBackground : colors.paper;
-  const Screen = launcherApps.find((app) => app.id === view)?.Screen;
+  const Screen = appModules.find((app) => app.id === view)?.Screen;
 
   useLayoutEffect(() => {
     renderer.setBackgroundColor(background);

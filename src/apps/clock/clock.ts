@@ -3,6 +3,7 @@ import type { CalendarDate } from "../calendar/model.ts";
 import { locales, type Locale } from "../../i18n/locales.ts";
 
 const timeZone = process.env.MOSSLAMP_TIMEZONE?.trim() || "Asia/Shanghai";
+export { timeZone as clockTimeZone };
 const clockOptions = { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" } as const;
 const clockFormat = new Intl.DateTimeFormat("zh-CN", { ...clockOptions, hourCycle: "h23" });
 const clockFormat12h = Object.fromEntries(locales.map((locale) =>

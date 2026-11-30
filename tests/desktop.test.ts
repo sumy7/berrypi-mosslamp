@@ -136,6 +136,69 @@ test("the desktop calendar widget pages independently and opens the selected dat
   }
 });
 
+test("both desktop layouts open clock and weather by clicking their own widgets", async () => {
+  const { terminal, frame, key, dispose } = await renderDesktop();
+  const directory = await mkdtemp(join(tmpdir(), "mosslamp-clock-"));
+  const previousPath = process.env.MOSSLAMP_PREFERENCES_PATH;
+  process.env.MOSSLAMP_PREFERENCES_PATH = join(directory, "preferences.json");
+  const sources = createMockSources();
+  const metrics = await sources.metrics();
+  const weather = sources.weather("shanghai").read()!;
+
+  async function click(x: number, y: number) {
+    await act(async () => { await terminal.mockMouse.click(x, y); });
+    return frame();
+  }
+
+  try {
+    await frame();
+    const clock = await click(24, 8);
+    expect(useDesktop.getState().view).toBe("clock");
+    expect(clock).toContain("显示秒数");
+    expect(clock).toContain("12 小时制");
+    expect(clock).toContain("█");
+    expect(await key("f", true)).toContain("24 小时制");
+    expect(await click(70, 23)).toContain("隐藏秒数");
+    expect(await loadPreferences()).toMatchObject({ clockFormat: "12h", showSeconds: true });
+    expect(await click(20, 23)).toContain("苔灯 · Mosslamp");
+
+    expect(await click(24, 16)).toContain("天气暂不可用");
+    expect(useDesktop.getState().view).toBe("weather");
+    expect(await key("b")).toContain("苔灯 · Mosslamp");
+    await act(async () => {
+      useDesktop.setState({ status: { ...metrics, weather: { ...weather, stale: true } } });
+    });
+    await frame();
+    const forecast = await click(24, 17);
+    expect(forecast).toContain("上海");
+    expect(forecast).toContain("21.6°C");
+    expect(forecast).toContain("显示上次预报");
+    expect(forecast).toContain("五日预报");
+    expect(forecast).toContain("21°C / 29°C");
+    expect(forecast).toContain("Open-Meteo");
+    await key("b");
+
+    await act(async () => { terminal.resize(36, 10); });
+    await frame();
+    expect(await click(10, 2)).toMatch(/\d{2}:\d{2}:\d{2}/);
+    expect(useDesktop.getState().view).toBe("clock");
+    await click(5, 9);
+    expect(await click(10, 4)).toContain("观测时间");
+    expect(useDesktop.getState().view).toBe("weather");
+    for (let row = 0; row < 8; row++) await key("ARROW_DOWN");
+    expect(await frame()).toContain("Open-Meteo");
+    await click(18, 9);
+    expect(await key("h")).toContain("时钟");
+    await key("b");
+    expect(await key("w")).toContain("五日预报");
+  } finally {
+    await dispose();
+    if (previousPath === undefined) delete process.env.MOSSLAMP_PREFERENCES_PATH;
+    else process.env.MOSSLAMP_PREFERENCES_PATH = previousPath;
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test("drawing handles touch swatches, continuous strokes, brush sizes, and erasing", async () => {
   const { terminal, frame, key, dispose } = await renderDesktop();
   const mouse = terminal.mockMouse;
