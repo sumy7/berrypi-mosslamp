@@ -60,9 +60,10 @@ type ButtonProps = {
 
 export function Button({ x, y, width, height, fill, fg, action, children }: ButtonProps) {
   if (width < 1 || height < 1) return null;
+  const labelHeight = Math.min(height, children.split("\n").length);
   return (
     <box {...position(x, y, width, height)} backgroundColor={fill} onMouseDown={press(action)}>
-      <Label y={Math.floor((height - 1) / 2)} width={width} fg={fg} align="center">{children}</Label>
+      <Label y={Math.floor((height - labelHeight) / 2)} width={width} height={labelHeight} fg={fg} align="center">{children}</Label>
     </box>
   );
 }

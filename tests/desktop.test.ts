@@ -13,6 +13,7 @@ import { App } from "../src/desktop/app.tsx";
 import { createI18n } from "../src/i18n/index.ts";
 import { loadPreferences } from "../src/preferences.ts";
 import { useDesktop } from "../src/desktop/store.ts";
+import { themePalette } from "../src/ui/theme.ts";
 
 async function renderDesktop(quit: () => void = () => {}) {
   const initial = useDesktop.getState();
@@ -128,6 +129,7 @@ test("drawing handles touch swatches, continuous strokes, brush sizes, and erasi
   const red = RGBA.fromHex(palette[1].fill);
   const blue = RGBA.fromHex(palette[4].fill);
   const blank = RGBA.fromHex(paper);
+  const active = RGBA.fromHex(themePalette("paper").active);
 
   function backgroundAt(x: number, y: number) {
     let column = 0;
@@ -155,33 +157,47 @@ test("drawing handles touch swatches, continuous strokes, brush sizes, and erasi
   try {
     await frame();
     expect(await key("l")).toContain("触屏画笔和橡皮");
-    expect(await click(70, 11)).toContain("绘图");
+    const drawingFrame = await click(70, 11);
+    expect(drawingFrame).toContain("绘图");
+    expect(drawingFrame).not.toMatch(/画笔|橡皮|细|中|粗/);
     expect(backgroundAt(10, 10)).toEqual(blank.toInts());
+    expect(backgroundAt(78, 2)).toEqual(red.toInts());
+    expect(backgroundAt(67, 6)).toEqual(blue.toInts());
+    const previewRow = drawingFrame.split("\n")[14];
+    expect(previewRow.slice(62, 68)).toContain("▀");
+    expect(previewRow.slice(69, 75)).toContain("▀█▀");
+    expect(previewRow.slice(76, 83)).toContain("▀███▀");
 
-    expect(await click(15, 1)).toContain("红色画笔");
+    expect((await click(78, 2)).split("\n")[2].slice(73)).toContain("✓");
     await stroke(10, 22, 10);
     for (let column = 10; column <= 22; column++) {
       expect(backgroundAt(column, 10)).toEqual(red.toInts());
     }
     expect(backgroundAt(16, 9)).toEqual(blank.toInts());
 
-    await click(49, 1);
-    expect(await click(65, 3)).toContain("蓝色画笔 · 粗");
+    await click(67, 6);
+    await click(79, 14);
+    expect(backgroundAt(79, 14)).toEqual(active.toInts());
     await click(40, 14);
     expect(backgroundAt(40, 13)).toEqual(blue.toInts());
     expect(backgroundAt(40, 15)).toEqual(blue.toInts());
 
     await act(async () => { terminal.resize(36, 12); });
-    await frame();
-    expect(backgroundAt(10, 8)).toEqual(red.toInts());
+    const compact = await frame();
+    expect(compact.split("\n")[7].slice(30, 35)).toContain("▀███▀");
+    expect(backgroundAt(10, 9)).toEqual(red.toInts());
     await act(async () => { terminal.resize(84, 25); });
     await frame();
     expect(backgroundAt(40, 14)).toEqual(blue.toInts());
 
-    expect(await click(75, 1)).toContain("橡皮 · 粗");
+    await click(78, 10);
+    expect(backgroundAt(78, 10)).toEqual(active.toInts());
     await stroke(10, 22, 10);
     expect(backgroundAt(16, 10)).toEqual(blank.toInts());
     expect(backgroundAt(40, 14)).toEqual(blue.toInts());
+    await click(67, 10);
+    await click(27, 17);
+    expect(backgroundAt(27, 17)).toEqual(blue.toInts());
 
     await click(40, 23);
     await key("l");

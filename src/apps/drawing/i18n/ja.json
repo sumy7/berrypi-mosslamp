@@ -2,21 +2,5 @@
   "launcher": {
     "title": "お絵描き",
     "description": "タッチで描画・消去"
-  },
-  "eraser": "消しゴム",
-  "brushStatus": "{{color}}のペン · {{size}}",
-  "eraserStatus": "消しゴム · {{size}}",
-  "colors": {
-    "black": "黒",
-    "red": "赤",
-    "amber": "琥珀色",
-    "green": "緑",
-    "blue": "青",
-    "purple": "紫"
-  },
-  "sizes": {
-    "fine": "細",
-    "medium": "中",
-    "thick": "太"
   }
 }
