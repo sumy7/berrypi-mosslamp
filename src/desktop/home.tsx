@@ -98,7 +98,8 @@ export function Home({ width, height }: ScreenProps) {
       </box>
       {overview ? <OverviewWidgets width={width} height={height} /> : <CompactWidgets width={width} height={height} />}
       {hasFooter && <Footer width={width} height={height} />}
-      {showPet && <PetWidget x={0} y={1} width={width} height={height - (hasFooter ? 3 : 1)} mode={overview ? "overview" : "compact"} />}
+      {showPet && <PetWidget x={0} y={1} width={width} height={height - (hasFooter ? 3 : 1)}
+        mode={overview ? "overview" : "compact"} followCpuLoad />}
     </>
   );
 }

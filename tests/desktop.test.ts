@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, spyOn, test } from "bun:test";
 import { RGBA } from "@opentui/core";
 import { testRender } from "@opentui/react/test-utils";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -10,10 +10,13 @@ import { palette, paper } from "../src/apps/drawing/tools.ts";
 import { bouncePosition } from "../src/apps/pet/model.ts";
 import { loadSprite } from "../src/apps/pet/sprite.ts";
 import { App } from "../src/desktop/app.tsx";
+import { createMockSources } from "../src/desktop/mock-sources.ts";
 import { createI18n } from "../src/i18n/index.ts";
 import { loadPreferences } from "../src/preferences.ts";
 import { useDesktop } from "../src/desktop/store.ts";
 import { themePalette } from "../src/ui/theme.ts";
+
+const spriteGlyphs = /[▀▄]/;
 
 async function renderDesktop(quit: () => void = () => {}) {
   const initial = useDesktop.getState();
@@ -36,13 +39,23 @@ async function renderDesktop(quit: () => void = () => {}) {
     return frame();
   }
 
+  async function waitForPetFrame(previous?: string) {
+    const deadline = performance.now() + 1000;
+    do {
+      const current = terminal.captureCharFrame();
+      if (current !== previous && spriteGlyphs.test(current)) return current;
+      await Bun.sleep(10);
+    } while (performance.now() < deadline);
+    throw new Error("The pet did not paint a new frame");
+  }
+
   async function dispose() {
     await act(async () => { await terminal.dispose(); });
     useDesktop.setState(initial, true);
     useCalendar.setState(initialCalendar, true);
   }
 
-  return { terminal, i18n, frame, key, dispose };
+  return { terminal, i18n, frame, key, waitForPetFrame, dispose };
 }
 
 test("desktop routes keyboard and mouse input through React views and the exit dialog", async () => {
@@ -261,24 +274,60 @@ test("the Raspberry Pi board and fruit load distinct sprites", async () => {
   expect([...board, ...fruit].every((frame) => frame.length > 0)).toBe(true);
 });
 
+test("the desktop pet slows as CPU usage rises without jumping to a new position", async () => {
+  const { terminal, frame, waitForPetFrame, dispose } = await renderDesktop();
+  const animation = spyOn(terminal.renderer, "onAnimationTick").mockImplementation(() => () => {});
+  const spriteLeft = (screen: string) => Math.min(...screen.split("\n").filter((line) => spriteGlyphs.test(line))
+    .map((line) => Bun.stringWidth(line.slice(0, line.search(spriteGlyphs)))));
+
+  try {
+    const metrics = await createMockSources().metrics();
+    const setCpu = (percent: number | null) => {
+      useDesktop.setState({ status: { ...metrics, cpu: { ...metrics.cpu, percent }, weather: null } });
+    };
+
+    await act(async () => {
+      terminal.resize(48, 18);
+      const { preferences } = useDesktop.getState();
+      useDesktop.setState({ preferences: { ...preferences, showPet: true, pet: "raspberrypi-fruit" } });
+      setCpu(0);
+    });
+
+    const initial = spriteLeft(await waitForPetFrame());
+    expect(animation).toHaveBeenCalledTimes(1);
+    const tick = animation.mock.calls[0][1];
+    tick(800, 1, 800);
+    const fast = spriteLeft(await frame());
+    expect(fast - initial).toBe(9);
+
+    act(() => setCpu(100));
+    expect(spriteLeft(await frame())).toBe(fast);
+    tick(800, 1, 1600);
+    const slow = spriteLeft(await frame());
+    expect(slow - fast).toBe(2);
+
+    act(() => setCpu(50));
+    tick(800, 1, 2400);
+    const medium = spriteLeft(await frame());
+    expect(medium - slow).toBe(6);
+
+    act(() => setCpu(null));
+    tick(800, 1, 3200);
+    expect(spriteLeft(await frame()) - medium).toBe(9);
+    expect(animation).toHaveBeenCalledTimes(1);
+  } finally {
+    animation.mockRestore();
+    await dispose();
+  }
+});
+
 test("the Pet app saves its settings, animates on the desktop, and opens a dismissible screensaver", async () => {
   const directory = await mkdtemp(join(tmpdir(), "mosslamp-pet-"));
   const previousPath = process.env.MOSSLAMP_PREFERENCES_PATH;
   process.env.MOSSLAMP_PREFERENCES_PATH = join(directory, "preferences.json");
   try {
-    const { terminal, frame, key, dispose } = await renderDesktop();
+    const { terminal, frame, key, waitForPetFrame, dispose } = await renderDesktop();
     try {
-      const spriteGlyphs = /[▀▄]/;
-      async function waitForPetFrame(previous?: string) {
-        const deadline = performance.now() + 1000;
-        do {
-          const current = terminal.captureCharFrame();
-          if (current !== previous && spriteGlyphs.test(current)) return current;
-          await Bun.sleep(10);
-        } while (performance.now() < deadline);
-        throw new Error("The pet did not paint a new frame");
-      }
-
       await act(async () => { terminal.resize(48, 18); });
       expect(await frame()).not.toMatch(spriteGlyphs);
       await key("l");
