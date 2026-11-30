@@ -8,17 +8,19 @@ import { loadSprite } from "./sprite.ts";
 
 const animationFps = 12;
 const walkFrames = [0, 1, 0, 1, 0, 1, 2, 3];
-const logoOffsets = [0, 0, 1, 1, 1, 0];
+const bobOffsets = [0, 0, 1, 1, 1, 0];
 
-export function PetWidget({ x, y, width, height, mode }: WidgetProps) {
+type PetWidgetProps = WidgetProps & { maxRows?: number };
+
+export function PetWidget({ x, y, width, height, mode, maxRows = mode === "overview" ? 9 : 6 }: PetWidgetProps) {
   const renderer = useRenderer();
   const pet = useDesktop((state) => state.preferences.pet);
 
   useLayoutEffect(() => {
     if (width < 1 || height < 1) return;
-    const preferredHeight = mode === "overview" ? 11 : 7;
-    const rows = Math.max(1, Math.min(preferredHeight, Math.floor(height * 0.55), Math.floor(width * 0.275)));
-    const columns = Math.min(rows * 2, width);
+    const fittedRows = Math.max(1, Math.min(maxRows, Math.floor(height * 0.55), Math.floor(width * 0.275)));
+    const rows = Math.ceil(fittedRows / 2);
+    const columns = Math.ceil(Math.min(fittedRows * 2, width) / 2);
     const maxX = width - columns;
     const canBob = height > rows;
     let sprite: Awaited<ReturnType<typeof loadSprite>> = [];
@@ -29,7 +31,7 @@ export function PetWidget({ x, y, width, height, mode }: WidgetProps) {
       if (!sprite.length) return;
       const step = Math.floor(elapsed / 160);
       const bobbing = sprite.length === 1 && canBob;
-      const bob = bobbing ? logoOffsets[step % logoOffsets.length] : 0;
+      const bob = bobbing ? bobOffsets[step % bobOffsets.length] : 0;
       const maxY = height - rows - Number(bobbing);
       const seconds = elapsed / 1000;
       const left = x + bouncePosition(maxX / 4 + seconds * 11.4, maxX);
@@ -56,7 +58,7 @@ export function PetWidget({ x, y, width, height, mode }: WidgetProps) {
       stop();
       renderer.removePostProcessFn(paint);
     };
-  }, [renderer, pet, x, y, width, height, mode]);
+  }, [renderer, pet, x, y, width, height, maxRows]);
 
   return null;
 }

@@ -92,9 +92,9 @@ git pull --ff-only
 
 ### 宠物
 
-从 **启动器** 打开 **宠物**，点「选择宠物」切换苔灯看板娘或树莓派标识。「在桌面显示」默认关闭，打开后，宠物会在苔灯主页来回反弹。选择与开关会自动保存。
+从 **启动器** 打开 **宠物**，点「选择宠物」切换苔灯看板娘、树莓派主板或树莓果。「在桌面显示」默认关闭，打开后，宠物会在苔灯主页来回反弹。选择与开关会自动保存。
 
-点「启动全屏屏保」可在黑底上单独显示正在移动的宠物，减少长时间显示静态界面的情况。按任意键或点一下屏幕可返回「宠物」。树莓派宠物会使用系统自带的标识，系统未安装素材时显示主板图案。Raspberry Pi is a trademark of Raspberry Pi Ltd. [树莓派品牌指南](https://www.raspberrypi.com/trademark-rules/)
+点「启动全屏屏保」可在黑底上单独显示正在移动的宠物，减少长时间显示静态界面的情况。按任意键或点一下屏幕可返回「宠物」。树莓果优先使用 Raspberry Pi OS 自带的树莓标识，Mock 等缺少系统素材的环境会显示内置像素树莓果。Raspberry Pi is a trademark of Raspberry Pi Ltd. [树莓派品牌指南](https://www.raspberrypi.com/trademark-rules/)
 
 ### 设置
 

@@ -8,6 +8,7 @@ import { act, createElement } from "react";
 import { useCalendar } from "../src/apps/calendar/navigation.ts";
 import { palette, paper } from "../src/apps/drawing/tools.ts";
 import { bouncePosition } from "../src/apps/pet/model.ts";
+import { loadSprite } from "../src/apps/pet/sprite.ts";
 import { App } from "../src/desktop/app.tsx";
 import { createI18n } from "../src/i18n/index.ts";
 import { loadPreferences } from "../src/preferences.ts";
@@ -237,6 +238,13 @@ test("the pet bounces in both directions and stays in bounds after skipped frame
   expect(bouncePosition(100, 0)).toBe(0);
 });
 
+test("the Raspberry Pi board and fruit load distinct sprites", async () => {
+  const [board, fruit] = await Promise.all([loadSprite("raspberrypi", 24, 12), loadSprite("raspberrypi-fruit", 24, 12)]);
+  expect(board).toHaveLength(2);
+  expect(fruit).toHaveLength(1);
+  expect([...board, ...fruit].every((frame) => frame.length > 0)).toBe(true);
+});
+
 test("the Pet app saves its settings, animates on the desktop, and opens a dismissible screensaver", async () => {
   const directory = await mkdtemp(join(tmpdir(), "mosslamp-pet-"));
   const previousPath = process.env.MOSSLAMP_PREFERENCES_PATH;
@@ -270,9 +278,11 @@ test("the Pet app saves its settings, animates on the desktop, and opens a dismi
 
       expect(await key("7")).toContain("在桌面显示");
       await key("ARROW_DOWN");
-      expect(await key("RETURN")).toContain("苔灯看板娘");
+      const petChoices = await key("RETURN");
+      expect(petChoices).toContain("苔灯看板娘");
+      expect(petChoices).toContain("树莓果");
       await key("ARROW_DOWN");
-      expect(await key("RETURN", true)).toContain("树莓派标识");
+      expect(await key("RETURN", true)).toContain("树莓派主板");
       expect((await loadPreferences()).pet).toBe("raspberrypi");
       await key("ARROW_DOWN");
       await key("RETURN");

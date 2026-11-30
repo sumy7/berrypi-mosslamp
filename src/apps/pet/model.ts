@@ -1,4 +1,4 @@
-export const petIds = ["mosslamp", "raspberrypi"] as const;
+export const petIds = ["mosslamp", "raspberrypi", "raspberrypi-fruit"] as const;
 export type PetId = (typeof petIds)[number];
 
 export function bouncePosition(distance: number, limit: number): number {

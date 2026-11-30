@@ -14,11 +14,12 @@ export const saverBackground = "#000000";
 export function PetSaver({ width, height }: ScreenProps) {
   const show = useDesktop((state) => state.show);
   const close = () => show("pet");
+  const maxRows = Math.min(16, Math.floor(height * 0.45));
   useAppKeys(() => { close(); return true; });
 
   return (
     <box {...position(0, 0, width, height)} backgroundColor={saverBackground} onMouseDown={press(close)}>
-      <PetWidget x={0} y={0} width={width} height={height} mode="overview" />
+      <PetWidget x={0} y={0} width={width} height={height} mode="overview" maxRows={maxRows} />
     </box>
   );
 }
