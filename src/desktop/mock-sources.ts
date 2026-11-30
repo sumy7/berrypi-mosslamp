@@ -7,6 +7,8 @@ const ipv4 = "192.0.2.42";
 const gateway = "192.0.2.1";
 const rxBytesPerSecond = 240_000;
 const txBytesPerSecond = 38_000;
+const dayMs = 24 * 60 * 60_000;
+const utcOffsetSeconds = 8 * 60 * 60;
 const forecasts = {
   system: { temperatureC: 18.4, code: 2 },
   beijing: { temperatureC: 18.4, code: 2 },
@@ -69,7 +71,16 @@ export function createMockSources(): DesktopSources {
       const location = city === "system"
         ? process.env.MOSSLAMP_WEATHER_LOCATION?.trim() || "北京"
         : weatherCities.find(({ id }) => id === city)?.label ?? city;
-      const weather = { ...forecasts[city], location, isDay: true, observedAt: new Date().toISOString(), stale: false };
+      const observedAt = new Date();
+      const localToday = Math.floor((observedAt.getTime() + utcOffsetSeconds * 1000) / dayMs) * dayMs;
+      const { temperatureC, code } = forecasts[city];
+      const daily = [code, 2, 3, 61, 0].map((weatherCode, index) => ({
+        date: new Date(localToday + index * dayMs).toISOString().slice(0, 10),
+        code: weatherCode,
+        highC: temperatureC + 3 + index,
+        lowC: temperatureC - 5 + index,
+      }));
+      const weather = { location, temperatureC, code, isDay: true, observedAt: observedAt.toISOString(), utcOffsetSeconds, daily, stale: false };
       return { read: () => weather, dispose() {} };
     },
   };

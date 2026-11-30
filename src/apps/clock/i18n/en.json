@@ -1,3 +1,8 @@
 {
+  "title": "Clock",
+  "use12h": "Use 12-hour",
+  "use24h": "Use 24-hour",
+  "showSeconds": "Show seconds",
+  "hideSeconds": "Hide seconds",
   "date": "{{formatted}}"
 }

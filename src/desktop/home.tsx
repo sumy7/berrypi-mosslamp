@@ -35,16 +35,18 @@ function Footer({ width, height }: ScreenProps) {
 
 function OverviewWidgets({ width, height }: ScreenProps) {
   const colors = useTheme();
+  const showWeather = useDesktop((state) => state.preferences.showWeather);
   const panelTop = 3;
   const resourceTop = height - 6;
   const panelHeight = resourceTop - panelTop;
   const calendarWidth = Math.max(23, Math.floor((width - 3) * 0.44));
   const clockWidth = width - calendarWidth - 3;
+  const clockHeight = panelHeight - (showWeather ? 3 : 1);
   return (
     <>
       <NetworkWidget x={0} y={1} width={width} height={1} mode="overview" />
       <box {...position(1, panelTop, clockWidth, panelHeight)} backgroundColor={colors.panel} border borderColor={colors.line} />
-      <ClockWidget x={2} y={panelTop} width={clockWidth - 2} height={panelHeight} mode="overview" />
+      <ClockWidget x={2} y={panelTop} width={clockWidth - 2} height={clockHeight} mode="overview" />
       <WeatherWidget x={2} y={resourceTop - 3} width={clockWidth - 2} height={2} mode="overview" />
       <CalendarWidget x={clockWidth + 2} y={panelTop} width={calendarWidth} height={panelHeight} mode="overview" />
       <ResourcesWidget x={1} y={resourceTop + 1} width={width - 2} height={3} mode="overview" />
@@ -80,13 +82,16 @@ export function Home({ width, height }: ScreenProps) {
   const colors = useTheme();
   const show = useDesktop((state) => state.show);
   const showPet = useDesktop((state) => state.preferences.showPet);
+  const showWeather = useDesktop((state) => state.preferences.showWeather);
   const overview = width >= 52 && height >= 20;
   const hasFooter = height >= 4 && width >= 36;
   const rightWidth = Math.min(22, Math.floor(width / 2));
 
   useAppKeys(({ name }) => {
-    if (name !== "l") return handleCalendarWidgetKey(name);
-    show("launcher");
+    if (name === "l") show("launcher");
+    else if (name === "h") show("clock");
+    else if (name === "w" && showWeather) show("weather");
+    else return handleCalendarWidgetKey(name);
     return true;
   });
 

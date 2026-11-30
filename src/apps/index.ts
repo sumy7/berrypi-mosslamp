@@ -11,4 +11,4 @@ import { weatherApp } from "./weather/index.ts";
 export const launcherApps = [systemApp, touchApp, colorsApp, settingsApp, calendarApp, drawingApp, petApp] as const;
 export const appModules = [...launcherApps, clockApp, weatherApp] as const;
 
-export type AppId = (typeof launcherApps)[number]["id"];
+export type AppId = Extract<(typeof appModules)[number], { Screen: unknown }>["id"];

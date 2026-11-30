@@ -1,3 +1,8 @@
 {
+  "title": "时钟",
+  "use12h": "12 小时制",
+  "use24h": "24 小时制",
+  "showSeconds": "显示秒数",
+  "hideSeconds": "隐藏秒数",
   "date": "{{month}}月{{day}}日  {{weekday}}"
 }

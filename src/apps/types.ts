@@ -21,7 +21,7 @@ type LaunchableApp = {
 
 type WidgetApp = {
   launcher?: never;
-  Screen?: never;
+  Screen?: ComponentType<ScreenProps>;
   translations: Record<Locale, ResourceLanguage>;
   widgets: Widgets;
 };

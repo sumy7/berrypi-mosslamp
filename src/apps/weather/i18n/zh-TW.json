@@ -1,4 +1,9 @@
 {
+  "title": "天氣",
+  "attribution": "天氣資料由 Open-Meteo 提供",
+  "forecastTitle": "五日預報 · 低溫 / 高溫",
+  "forecastUnavailable": "暫無每日預報",
+  "observedAt": "觀測時間 {{time}}（當地時間）",
   "cachedForecast": "顯示上次預報",
   "conditions": {
     "clear": "晴",
