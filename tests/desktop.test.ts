@@ -1,4 +1,4 @@
-import { expect, spyOn, test } from "bun:test";
+import { expect, mock, spyOn, test } from "bun:test";
 import { RGBA } from "@opentui/core";
 import { testRender } from "@opentui/react/test-utils";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -320,6 +320,88 @@ test("the language picker updates the mounted UI and saves the selected locale",
     if (previousPath === undefined) delete process.env.MOSSLAMP_PREFERENCES_PATH;
     else process.env.MOSSLAMP_PREFERENCES_PATH = previousPath;
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("the aquarium opens from the launcher and fish eat food dropped at the touch point", async () => {
+  const { terminal, frame, key, dispose } = await renderDesktop();
+  const stop = mock(() => {});
+  const animation = spyOn(terminal.renderer, "onAnimationTick").mockImplementation(() => stop);
+
+  async function click(x: number, y: number) {
+    await act(async () => { await terminal.mockMouse.click(x, y); });
+    return frame();
+  }
+
+  function visibleFood() {
+    return terminal.captureCharFrame().split("\n").flatMap((line, y) =>
+      Array.from(line.matchAll(/\*/g), ({ index: x }) => ({ x, y })),
+    );
+  }
+
+  function expectTankBackground(theme: "paper" | "ocean") {
+    const background = RGBA.fromHex(themePalette(theme).paper).toInts();
+    const tank = terminal.captureSpans().lines.slice(1, -1 - Number(terminal.renderer.height >= 16));
+    expect(tank.flatMap(({ spans }) => spans).every(({ bg }) =>
+      bg.toInts().every((component, index) => component === background[index]),
+    )).toBe(true);
+  }
+
+  try {
+    expect(await key("l")).toContain("观赏游鱼，触屏投喂");
+    const idle = await click(42, 18);
+    expect(idle).toContain("轻触水中投喂");
+    expect(idle).toContain("><===============o>");
+    expect(idle).toContain(".--------.");
+    expect(idle).toContain("<o)>");
+    expect(idle).toContain("\\|/");
+    expect(idle).toContain("O");
+    expect(idle).toContain("--.,-");
+    expectTankBackground("paper");
+    expect(useDesktop.getState().view).toBe("aquarium");
+    expect(visibleFood()).toEqual([]);
+
+    await click(72, 5);
+    expect(visibleFood()).toContainEqual({ x: 72, y: 5 });
+    const tick = animation.mock.calls[0][1];
+    let elapsed = 0;
+    function swim(frames: number) {
+      for (let index = 0; index < frames; index++) {
+        elapsed += 100;
+        tick(100, 1, elapsed);
+      }
+    }
+    swim(4);
+    await frame();
+    expect(visibleFood().some(({ y }) => y > 5)).toBe(true);
+    swim(36);
+    await frame();
+    expect(visibleFood()).toEqual([]);
+
+    await key(" ");
+    expect(visibleFood().length).toBeGreaterThan(0);
+    expect(await click(15, 23)).toContain("苔灯 · Mosslamp");
+    expect(stop).toHaveBeenCalledTimes(1);
+    await key("l");
+    expect(await key("9")).toContain("投喂鱼食");
+    await act(async () => { terminal.resize(36, 10); });
+    const compact = await frame();
+    expect(compact).toContain("><======o>");
+    expect(compact).not.toContain("><===============o>");
+    expect(visibleFood()).toEqual([]);
+    await click(27, 3);
+    expect(visibleFood().some(({ y }) => y === 3)).toBe(true);
+
+    act(() => {
+      const { preferences } = useDesktop.getState();
+      useDesktop.setState({ preferences: { ...preferences, theme: "ocean" } });
+    });
+    await frame();
+    expectTankBackground("ocean");
+    expect(visibleFood().some(({ y }) => y === 3)).toBe(true);
+  } finally {
+    animation.mockRestore();
+    await dispose();
   }
 });
 

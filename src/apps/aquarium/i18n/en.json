@@ -1,0 +1,5 @@
+{
+  "launcher": { "title": "Aquarium", "description": "Watch and feed the fish" },
+  "hint": "Tap the water to feed",
+  "feed": "Feed fish"
+}

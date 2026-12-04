@@ -8,6 +8,7 @@ import { EnlargeTerminal, Window } from "../ui/window.tsx";
 import { useDesktop } from "./store.ts";
 
 const namespaces = ["desktop", ...launcherApps.map(({ id }) => id)] as const;
+const exitNumber = 8;
 
 function cardLayout(count: number, columns: number, bodyHeight: number) {
   const across = columns >= 68 ? 3 : 2;
@@ -47,17 +48,18 @@ export function Launcher({ width, height, quit }: { width: number; height: numbe
   }
 
   const entries = [
-    ...launcherApps.map(({ id, launcher }) => {
+    ...launcherApps.map(({ id, launcher }, index) => {
       const open = "open" in launcher ? launcher.open : undefined;
       return {
         id,
+        number: index + 1 + Number(index + 1 >= exitNumber),
         shortcut: launcher.shortcut,
         title: t(`${id}:launcher.title`),
         description: t(`${id}:launcher.description`),
         open: open ?? (() => show(id)),
       };
     }),
-    { id: "desktop", shortcut: "q", title: exitTitle, description: t("launcher.exitDescription"), open: confirmQuit },
+    { id: "desktop", number: exitNumber, shortcut: "q", title: exitTitle, description: t("launcher.exitDescription"), open: confirmQuit },
   ];
   const cards = compact ? [] : cardLayout(entries.length, width, height - (height < 16 ? 2 : 3));
   const back = () => show("home");
@@ -74,7 +76,7 @@ export function Launcher({ width, height, quit }: { width: number; height: numbe
     if (confirmExit) return true;
     if (isBackKey(name) || name === "l") { back(); return true; }
     if (isSelectKey(name)) return launch(selected);
-    if (/^[1-9]$/.test(name)) return launch(Number(name) - 1);
+    if (/^[1-9]$/.test(name)) return launch(entries.findIndex((app) => app.number === Number(name)));
     const shortcut = entries.findIndex((app) => app.shortcut === name.toLowerCase());
     if (shortcut !== -1) return launch(shortcut);
 
@@ -123,7 +125,7 @@ export function Launcher({ width, height, quit }: { width: number; height: numbe
             <Label y={firstLine} width={bounds.width} fg={active ? colors.onActive : colors.ink} align="center">{app.title}</Label>
             {showDescription && <Label x={1} y={firstLine + 1} width={bounds.width - 2} fg={descriptionColor} align="center">{app.description}</Label>}
             {showKey && <Label y={firstLine + 1 + Number(showDescription)} width={bounds.width} fg={descriptionColor} align="center">
-              {`[${index + 1} · ${app.shortcut.toUpperCase()}]`}
+              {`[${app.number} · ${app.shortcut.toUpperCase()}]`}
             </Label>}
           </box>
         );
