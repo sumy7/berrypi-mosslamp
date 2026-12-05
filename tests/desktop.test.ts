@@ -327,6 +327,7 @@ test("the aquarium opens from the launcher and fish eat food dropped at the touc
   const { terminal, frame, key, dispose } = await renderDesktop();
   const stop = mock(() => {});
   const animation = spyOn(terminal.renderer, "onAnimationTick").mockImplementation(() => stop);
+  const random = spyOn(Math, "random").mockReturnValue(0.5);
 
   async function click(x: number, y: number) {
     await act(async () => { await terminal.mockMouse.click(x, y); });
@@ -351,9 +352,10 @@ test("the aquarium opens from the launcher and fish eat food dropped at the touc
     expect(await key("l")).toContain("观赏游鱼，触屏投喂");
     const idle = await click(42, 18);
     expect(idle).toContain("轻触水中投喂");
-    expect(idle).toContain("><===============o>");
-    expect(idle).toContain(".--------.");
-    expect(idle).toContain("<o)>");
+    expect(idle).toContain(">==)  ><   (    )   o>");
+    expect(idle).toContain("<(o ||  || )>");
+    expect(idle).toContain("<o /  \\  ><=={");
+    expect(idle).toContain(">... ><'--- o>");
     expect(idle).toContain("\\|/");
     expect(idle).toContain("O");
     expect(idle).toContain("--.,-");
@@ -386,8 +388,9 @@ test("the aquarium opens from the launcher and fish eat food dropped at the touc
     expect(await key("9")).toContain("投喂鱼食");
     await act(async () => { terminal.resize(36, 10); });
     const compact = await frame();
-    expect(compact).toContain("><======o>");
-    expect(compact).not.toContain("><===============o>");
+    expect(compact).toContain(">~<(  o )>");
+    expect(compact).toContain("<(o||)-{");
+    expect(compact).not.toContain(">==)  ><   (    )   o>");
     expect(visibleFood()).toEqual([]);
     await click(27, 3);
     expect(visibleFood().some(({ y }) => y === 3)).toBe(true);
@@ -400,6 +403,7 @@ test("the aquarium opens from the launcher and fish eat food dropped at the touc
     expectTankBackground("ocean");
     expect(visibleFood().some(({ y }) => y === 3)).toBe(true);
   } finally {
+    random.mockRestore();
     animation.mockRestore();
     await dispose();
   }
